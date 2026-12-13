@@ -1,0 +1,409 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>HumanOS Intelligence | Statistical Analysis</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+
+<body>
+
+    <!-- SIDEBAR -->
+
+    <aside class="sidebar">
+
+        <div class="logo">
+            <h2>HumanOS</h2>
+            <p>INTELLIGENCE</p>
+        </div>
+
+        <nav>
+            <a href="{{ url_for('index') }}">Dashboard</a>
+            <a href="{{ url_for('analysis') }}">Data Exploration</a>
+            <a href="{{ url_for('statistics') }}" class="active">Statistical Analysis</a>
+            <a href="{{ url_for('machine_learning') }}">Machine Learning</a>
+            <a href="{{ url_for('about') }}">About</a>
+        </nav>
+
+        <div class="sidebar-footer">
+            <p>HUMANOS INTELLIGENCE</p>
+            <span>Behavioural Data Analysis</span>
+        </div>
+
+    </aside>
+
+
+    <!-- MAIN CONTENT -->
+
+    <main class="main-content">
+
+        <!-- PAGE HEADER -->
+
+        {% if data_mode == "demo" %}
+        <div class="data-mode-notice">SYNTHETIC DEMO DATA | These fictional figures do not represent the original research dataset.</div>
+        {% endif %}
+
+        <header class="dashboard-header">
+
+            <div>
+                <p class="eyebrow">STATISTICAL INVESTIGATION / 02</p>
+                <h1>Statistical Analysis</h1>
+
+                <p>
+                    Examining relationships between behaviour,
+                    wellbeing and perceived academic productivity.
+                </p>
+            </div>
+
+            <div class="project-status">
+                <span class="status-dot"></span>
+                ANALYSIS COMPLETE
+            </div>
+
+        </header>
+
+
+        <!-- RESEARCH OVERVIEW -->
+
+        <section class="welcome-card">
+
+            <p class="eyebrow">RESEARCH OVERVIEW</p>
+
+            <h2>Understanding the Relationships</h2>
+
+            <p>
+                This investigation examines how daily behavioural
+                and wellbeing indicators are associated with
+                perceived academic productivity and deep-work quality.
+            </p>
+
+            <p>
+                The analysis uses descriptive statistics,
+                Spearman correlation, non-parametric tests
+                and multiple linear regression.
+            </p>
+
+        </section>
+
+
+        <!-- CORRELATION ANALYSIS -->
+
+        <section class="dashboard-section">
+
+            <div class="section-heading">
+                <div>
+                    <p class="eyebrow">01 / ASSOCIATION</p>
+                    <h2>Correlation Analysis</h2>
+
+                    <p>
+                        Spearman correlation measures the direction
+                        and strength of relationships between variables.
+                    </p>
+                </div>
+            </div>
+
+            <div class="chart-grid">
+
+                <div class="metric-card">
+                    <p>Stress vs Productivity</p>
+                    <h2>0.576</h2>
+                    <small>Positive association</small>
+                </div>
+
+                <div class="metric-card">
+                    <p>Stress vs Deep Work</p>
+                    <h2>0.540</h2>
+                    <small>Positive association</small>
+                </div>
+
+                <div class="metric-card">
+                    <p>Social Contact vs Productivity</p>
+                    <h2>0.524</h2>
+                    <small>Positive association</small>
+                </div>
+
+                <div class="metric-card">
+                    <p>Social Contact vs Deep Work</p>
+                    <h2>0.499</h2>
+                    <small>Positive association</small>
+                </div>
+
+            </div>
+
+            <div class="welcome-card">
+                <h3>Interpretation</h3>
+
+                <p>
+                    Stress and social contact had statistically
+                    significant positive associations with both
+                    academic outcomes after adjusting for
+                    multiple comparisons.
+                </p>
+
+                <p>
+                    These results indicate relationships, not proof
+                    that stress or social contact causes higher
+                    productivity. Academic pressure and engagement
+                    may help explain these patterns.
+                </p>
+            </div>
+
+        </section>
+
+
+        <!-- STRESS GROUP COMPARISON -->
+
+        <section class="dashboard-section">
+
+            <div class="section-heading">
+                <div>
+                    <p class="eyebrow">02 / GROUP COMPARISON</p>
+                    <h2>Stress Group Comparisons</h2>
+
+                    <p>
+                        Comparing academic scores across three
+                        exploratory stress categories.
+                    </p>
+                </div>
+            </div>
+
+            <div class="chart-card">
+
+                <h3>Group Summary</h3>
+
+                <table class="results-table">
+
+                    <thead>
+                        <tr>
+                            <th>Stress Group</th>
+                            <th>Observations</th>
+                            <th>Mean Productivity</th>
+                            <th>Mean Deep Work</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        <tr>
+                            <td>Low (0–1)</td>
+                            <td>26</td>
+                            <td>0.39</td>
+                            <td>0.31</td>
+                        </tr>
+
+                        <tr>
+                            <td>Moderate (1.5–3.5)</td>
+                            <td>77</td>
+                            <td>2.08</td>
+                            <td>1.88</td>
+                        </tr>
+
+                        <tr>
+                            <td>High (4–5)</td>
+                            <td>15</td>
+                            <td>3.40</td>
+                            <td>2.87</td>
+                        </tr>
+                    </tbody>
+
+                </table>
+
+            </div>
+
+            <div class="welcome-card">
+
+                <h3>Interpretation</h3>
+
+                <p>
+                    Kruskal-Wallis tests identified statistically
+                    significant differences between stress groups
+                    for productivity and deep work.
+                </p>
+
+                <p>
+                    Low-stress observations often represented
+                    intentional rest days. Their lower academic
+                    scores should therefore not automatically
+                    be interpreted as poor performance.
+                </p>
+
+                <p>
+                    The stress categories are exploratory groupings,
+                    not clinical stress classifications.
+                </p>
+
+            </div>
+
+        </section>
+
+
+        <!-- REGRESSION ANALYSIS -->
+
+        <section class="dashboard-section">
+
+            <div class="section-heading">
+                <div>
+                    <p class="eyebrow">03 / PREDICTIVE MODELLING</p>
+                    <h2>Regression Analysis</h2>
+
+                    <p>
+                        Examining the associations of stress
+                        and social contact with the two academic outcomes.
+                    </p>
+                </div>
+            </div>
+
+            <div class="chart-grid">
+
+                <div class="metric-card">
+                    <p>Productivity Model R²</p>
+                    <h2>43.56%</h2>
+                    <small>116 complete observations</small>
+                </div>
+
+                <div class="metric-card">
+                    <p>Deep Work Model R²</p>
+                    <h2>36.30%</h2>
+                    <small>116 complete observations</small>
+                </div>
+
+            </div>
+
+            <div class="chart-card">
+
+                <h3>Regression Coefficients</h3>
+
+                <table class="results-table">
+
+                    <thead>
+                        <tr>
+                            <th>Predictor</th>
+                            <th>Productivity</th>
+                            <th>Deep Work</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        <tr>
+                            <td>Stress</td>
+                            <td>0.5423</td>
+                            <td>0.4498</td>
+                        </tr>
+
+                        <tr>
+                            <td>Social Contact</td>
+                            <td>1.3743</td>
+                            <td>1.3044</td>
+                        </tr>
+                    </tbody>
+
+                </table>
+
+            </div>
+
+            <div class="welcome-card">
+
+                <h3>Interpretation</h3>
+
+                <p>
+                    Both predictors were statistically significant
+                    in the two models (p &lt; 0.001).
+                </p>
+
+                <p>
+                    The productivity model explained 43.56% of the
+                    observed variation, while the deep-work model
+                    explained 36.30%.
+                </p>
+
+                <p>
+                    These coefficients represent differences in
+                    the reported outcome scores associated with
+                    the predictors, holding the other predictor
+                    constant. They do not establish causal effects.
+                </p>
+
+            </div>
+
+        </section>
+
+
+        <!-- DIAGNOSTICS AND LIMITATIONS -->
+
+        <section class="dashboard-section">
+
+            <div class="section-heading">
+                <div>
+                    <p class="eyebrow">04 / RELIABILITY</p>
+                    <h2>Diagnostics and Limitations</h2>
+
+                    <p>
+                        Important considerations when interpreting
+                        the statistical results.
+                    </p>
+                </div>
+            </div>
+
+            <div class="welcome-card">
+
+                <h3>Model Diagnostics</h3>
+
+                <p>
+                    Diagnostic tests identified unequal residual
+                    variance in the regression models. Robust HC3
+                    standard errors were therefore used when assessing
+                    coefficient uncertainty.
+                </p>
+
+                <p>
+                    Further analysis suggested short-term temporal
+                    dependence in the model residuals. HC3 standard
+                    errors do not correct for this dependence.
+                </p>
+
+            </div>
+
+            <div class="welcome-card">
+
+                <h3>Study Limitations</h3>
+
+                <p>
+                    The dataset contains 119 observations across
+                    279 calendar days, with substantial gaps in tracking.
+                    Missing dates were not treated as zero activity.
+                </p>
+
+                <p>
+                    The data represent one person's subjective
+                    daily records. The findings cannot be generalised
+                    to a wider population, and causal conclusions
+                    cannot be drawn.
+                </p>
+
+                <p>
+                    Productivity and deep work are subjective
+                    measures, and the dataset does not record
+                    expected workload or academic deadlines.
+                </p>
+
+            </div>
+
+        </section>
+
+
+        <!-- FOOTER -->
+
+        <footer class="dashboard-footer">
+            <p>HumanOS Intelligence</p>
+            <span>Personal behavioural data investigation</span>
+        </footer>
+
+    </main>
+
+</body>
+</html>

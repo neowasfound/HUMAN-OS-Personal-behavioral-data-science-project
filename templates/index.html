@@ -1,0 +1,306 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#070a10">
+    <title>HumanOS Intelligence | Dashboard</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+
+    <aside class="sidebar">
+        <a class="logo" href="{{ url_for('index') }}" aria-label="HumanOS Intelligence home">
+            <span class="logo-name">HumanOS</span>
+            <span class="logo-subtitle">INTELLIGENCE</span>
+        </a>
+
+        <p class="nav-label">WORKSPACE</p>
+        <nav aria-label="Main navigation">
+            <a href="{{ url_for('index') }}" class="active">Dashboard</a>
+            <a href="{{ url_for('analysis') }}">Data Exploration</a>
+            <a href="{{ url_for('statistics') }}">Statistical Analysis</a>
+            <a href="{{ url_for('machine_learning') }}">Machine Learning</a>
+            <a href="{{ url_for('about') }}">About</a>
+        </nav>
+
+        <div class="sidebar-footer">
+            <span class="sidebar-footer-mark"></span>
+            <div>
+                <strong>HUMANOS INTELLIGENCE</strong>
+                <small>Personal data science project</small>
+            </div>
+        </div>
+    </aside>
+
+    <main class="main-content">
+
+        {% if data_mode == "demo" %}
+        <div class="data-mode-notice">SYNTHETIC DEMO DATA | These fictional figures do not represent the original research dataset.</div>
+        {% endif %}
+
+        <header class="dashboard-header">
+            <div>
+                <p class="eyebrow">PERSONAL ANALYTICS PLATFORM</p>
+                <h1>Dashboard</h1>
+                <p class="page-description">A snapshot of my behavioural and academic tracking data.</p>
+            </div>
+
+            <div class="project-status">
+                <span class="status-dot"></span>
+                PERSONAL PROJECT
+            </div>
+        </header>
+
+        <section class="dashboard-hero">
+            <div class="hero-content">
+                <p class="eyebrow">A PERSONAL DATA SCIENCE PROJECT</p>
+
+                <h2>Understanding how I work, rest and procrastinate.</h2>
+
+                <p>
+                    I use my own daily tracking data to explore the relationship
+                    between behaviour, wellbeing and perceived academic productivity.
+                    This is an honest look at the patterns behind my routines.
+                </p>
+
+                <div class="hero-actions">
+                    <a href="{{ url_for('analysis') }}" class="primary-link">
+                        Explore the data <span aria-hidden="true">↗</span>
+                    </a>
+
+                    <a href="{{ url_for('about') }}" class="secondary-link">
+                        How the project works
+                    </a>
+                </div>
+            </div>
+
+            <div class="hero-decoration" aria-hidden="true">
+                <div class="hero-circle circle-one"></div>
+                <div class="hero-circle circle-two"></div>
+
+                <div class="hero-symbol">
+                    <img src="{{ url_for('static', filename='images/logo-meme.jpg') }}" alt="">
+                </div>
+
+                <span class="hero-orbit-dot"></span>
+            </div>
+
+            <div class="hero-index" aria-hidden="true">01 / HUMANOS</div>
+        </section>
+
+        <section class="dashboard-section">
+            <div class="section-heading">
+                <div>
+                    <p class="eyebrow">AT A GLANCE</p>
+                    <h2>Tracking overview</h2>
+                </div>
+
+                <p>Based on recorded observations</p>
+            </div>
+
+            <div class="metrics-grid">
+
+                <article class="metric-card metric-card-primary">
+                    <span class="metric-kicker">DATASET</span>
+                    <h3>Recorded days</h3>
+                    <div class="metric-value">{{ observations }}</div>
+                    <p>Available daily observations</p>
+                </article>
+
+                <article class="metric-card">
+                    <span class="metric-kicker">ACADEMIC OUTCOME</span>
+                    <h3>Average productivity</h3>
+
+                    <div class="metric-value">
+                        {% if avg_productivity is not none %}
+                            {{ avg_productivity }}<small>/ 5</small>
+                        {% else %}
+                            N/A
+                        {% endif %}
+                    </div>
+
+                    <p>Subjective daily productivity score</p>
+                </article>
+
+                <article class="metric-card">
+                    <span class="metric-kicker">FOCUS</span>
+                    <h3>Average deep work</h3>
+
+                    <div class="metric-value">
+                        {% if avg_deep_work is not none %}
+                            {{ avg_deep_work }}<small>/ 5</small>
+                        {% else %}
+                            N/A
+                        {% endif %}
+                    </div>
+
+                    <p>Subjective quality of focused work</p>
+                </article>
+
+                <article class="metric-card">
+                    <span class="metric-kicker">WELLBEING</span>
+                    <h3>Average stress</h3>
+
+                    <div class="metric-value">
+                        {% if avg_stress is not none %}
+                            {{ avg_stress }}<small>/ 5</small>
+                        {% else %}
+                            N/A
+                        {% endif %}
+                    </div>
+
+                    <p>Self-reported daily stress level</p>
+                </article>
+
+            </div>
+        </section>
+
+        <section class="dashboard-section">
+            <div class="section-heading">
+                <div>
+                    <p class="eyebrow">PATTERNS IN THE DATA</p>
+                    <h2>Daily insights</h2>
+                </div>
+
+                <p>Descriptive observations, not predictions</p>
+            </div>
+
+            <div class="metrics-grid insight-grid">
+
+                <article class="metric-card insight-card">
+                    <span class="metric-kicker">HIGHEST RECORDED</span>
+                    <h3>Productivity</h3>
+
+                    <div class="metric-value">
+                        {% if highest_productivity is not none %}
+                            {{ highest_productivity }}<small>/ 5</small>
+                        {% else %}
+                            N/A
+                        {% endif %}
+                    </div>
+
+                    <p>{{ highest_productivity_date }}</p>
+                </article>
+
+                <article class="metric-card insight-card">
+                    <span class="metric-kicker">LOWEST RECORDED</span>
+                    <h3>Productivity</h3>
+
+                    <div class="metric-value">
+                        {% if lowest_productivity is not none %}
+                            {{ lowest_productivity }}<small>/ 5</small>
+                        {% else %}
+                            N/A
+                        {% endif %}
+                    </div>
+
+                    <p>{{ lowest_productivity_date }}</p>
+                </article>
+
+                <article class="metric-card insight-card">
+                    <span class="metric-kicker">STRONGEST OBSERVED</span>
+                    <h3>Association</h3>
+
+                    <div class="metric-value metric-text-value">
+                        {{ strongest_association.label }}
+                    </div>
+
+                    <p>Spearman's ρ = {{ strongest_association.rho }}</p>
+                </article>
+
+                <article class="metric-card insight-card">
+                    <span class="metric-kicker">DIRECTION</span>
+                    <h3>Association</h3>
+
+                    <div class="metric-value metric-text-value">
+                        {{ strongest_association.direction }}
+                    </div>
+
+                    <p>Based on {{ strongest_association.n }} paired observations</p>
+                </article>
+
+            </div>
+
+            <div class="context-note">
+                <span class="context-note-icon" aria-hidden="true">i</span>
+
+                <p>
+                    A productivity score of zero may reflect an intentional rest day
+                    rather than poor performance. These results describe associations
+                    in one person's observational data and do not establish causation.
+                </p>
+            </div>
+        </section>
+
+        <section class="dashboard-section">
+            <div class="section-heading">
+                <div>
+                    <p class="eyebrow">GO DEEPER</p>
+                    <h2>Explore the research</h2>
+                </div>
+
+                <p>Four parts of the project</p>
+            </div>
+
+            <div class="chart-grid research-grid">
+
+                <a href="{{ url_for('analysis') }}" class="metric-card dashboard-link-card">
+                    <span class="card-number">01</span>
+                    <h3>Data exploration</h3>
+                    <p>
+                        Explore behavioural and wellbeing variables through
+                        distributions, comparisons and visualisations.
+                    </p>
+                    <span class="card-link">Explore data <span aria-hidden="true">↗</span></span>
+                </a>
+
+                <a href="{{ url_for('statistics') }}" class="metric-card dashboard-link-card">
+                    <span class="card-number">02</span>
+                    <h3>Statistical analysis</h3>
+                    <p>
+                        Examine correlations, group comparisons, regression
+                        models and diagnostic checks.
+                    </p>
+                    <span class="card-link">View analysis <span aria-hidden="true">↗</span></span>
+                </a>
+
+                <a href="{{ url_for('machine_learning') }}" class="metric-card dashboard-link-card">
+                    <span class="card-number">03</span>
+                    <h3>Machine learning</h3>
+                    <p>
+                        Compare baseline and predictive models, evaluate
+                        performance and inspect feature importance.
+                    </p>
+                    <span class="card-link">View models <span aria-hidden="true">↗</span></span>
+                </a>
+
+                <a href="{{ url_for('about') }}" class="metric-card dashboard-link-card">
+                    <span class="card-number">04</span>
+                    <h3>About the project</h3>
+                    <p>
+                        Read about the research question, personal data collection,
+                        methodology and limitations.
+                    </p>
+                    <span class="card-link">Project details <span aria-hidden="true">↗</span></span>
+                </a>
+
+            </div>
+        </section>
+
+        <footer class="dashboard-footer">
+            <div>
+                <strong>HUMANOS INTELLIGENCE</strong>
+                <small>
+                    A personal investigation into behaviour, wellbeing
+                    and perceived academic productivity.
+                </small>
+            </div>
+
+            <span>PERSONAL PROJECT | DATA & STATISTICS</span>
+        </footer>
+
+    </main>
+</body>
+</html>

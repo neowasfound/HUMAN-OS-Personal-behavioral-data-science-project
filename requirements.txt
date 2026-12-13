@@ -1,0 +1,10 @@
+Flask
+pandas
+numpy
+plotly
+statsmodels
+scipy
+scikit-learn
+matplotlib
+seaborn
+scikit-posthocs

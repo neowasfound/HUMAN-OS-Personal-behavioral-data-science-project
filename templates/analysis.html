@@ -1,0 +1,206 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>HumanOS Intelligence | Data Exploration</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+
+<body>
+
+    <!-- SIDEBAR -->
+
+    <aside class="sidebar">
+
+        <div class="logo">
+            <h2>HumanOS</h2>
+            <p>INTELLIGENCE</p>
+        </div>
+
+        <nav>
+            <a href="{{ url_for('index') }}">Dashboard</a>
+            <a href="{{ url_for('analysis') }}" class="active">Data Exploration</a>
+            <a href="{{ url_for('statistics') }}">Statistical Analysis</a>
+            <a href="{{ url_for('machine_learning') }}">Machine Learning</a>
+            <a href="{{ url_for('about') }}">About</a>
+        </nav>
+
+        <div class="sidebar-footer">
+            <p>HUMANOS INTELLIGENCE</p>
+            <span>Behavioural Data Analysis</span>
+        </div>
+
+    </aside>
+
+
+    <!-- MAIN CONTENT -->
+
+    <main class="main-content">
+
+        <!-- PAGE HEADER -->
+
+        {% if data_mode == "demo" %}
+        <div class="data-mode-notice">SYNTHETIC DEMO DATA | These fictional figures do not represent the original research dataset.</div>
+        {% endif %}
+
+        <header class="dashboard-header">
+
+            <div>
+                <p class="eyebrow">DATA INVESTIGATION / 01</p>
+                <h1>Data Exploration</h1>
+
+                <p>
+                    Explore recorded behavioural patterns,
+                    wellbeing indicators and perceived productivity.
+                </p>
+            </div>
+
+            <div class="project-status">
+                <span class="status-dot"></span>
+                LOCAL DATASET
+            </div>
+
+        </header>
+
+
+        <!-- DATE FILTER -->
+
+        <section class="filter-panel">
+
+            <div class="section-heading">
+                <div>
+                    <p class="eyebrow">OBSERVATION SELECTION</p>
+                    <h2>Filter Observations</h2>
+
+                    <p>
+                        Select a date range to examine a particular
+                        period in the dataset.
+                    </p>
+                </div>
+            </div>
+
+            <form method="GET"
+                  action="{{ url_for('analysis') }}"
+                  class="date-form">
+
+                <div class="date-field">
+
+                    <label for="start_date">Start date</label>
+
+                    <input
+                        type="date"
+                        id="start_date"
+                        name="start_date"
+                        value="{{ start_date or '' }}"
+                    >
+
+                </div>
+
+                <div class="date-field">
+
+                    <label for="end_date">End date</label>
+
+                    <input
+                        type="date"
+                        id="end_date"
+                        name="end_date"
+                        value="{{ end_date or '' }}"
+                    >
+
+                </div>
+
+                <button type="submit">
+                    Apply Filter
+                </button>
+
+                <a href="{{ url_for('analysis') }}" class="reset-link">
+                    Reset
+                </a>
+
+            </form>
+
+        </section>
+
+
+        <!-- OBSERVATION SUMMARY -->
+
+        <section class="metrics-grid">
+
+            <div class="metric-card">
+
+                <p class="eyebrow">DATA COVERAGE</p>
+
+                <h3>Recorded Observations</h3>
+
+                <h2>{{ observations }}</h2>
+
+                <p>Observations in selected period</p>
+
+            </div>
+
+        </section>
+
+
+        <!-- TIME SERIES CHARTS -->
+
+        <section class="dashboard-section">
+
+            <div class="section-heading">
+
+                <div>
+                    <p class="eyebrow">EXPLORATORY ANALYSIS</p>
+                    <h2>Behavioural Patterns Over Time</h2>
+
+                    <p>
+                        Examine how daily indicators change
+                        across the observation period.
+                    </p>
+                </div>
+
+            </div>
+
+            <div class="chart-grid">
+
+                <div class="chart-card">
+                    <h3>Productivity Over Time</h3>
+                    {{ productivity_chart | safe }}
+                </div>
+
+                <div class="chart-card">
+                    <h3>Stress Over Time</h3>
+                    {{ stress_chart | safe }}
+                </div>
+
+                <div class="chart-card">
+                    <h3>Mood and Energy Over Time</h3>
+                    {{ mood_energy_chart | safe }}
+                </div>
+
+                <div class="chart-card">
+                    <h3>Stress vs Productivity</h3>
+                    {{ stress_productivity_chart | safe }}
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <!-- FOOTER -->
+
+        <footer class="dashboard-footer">
+            <p>HumanOS Intelligence</p>
+            <span>Personal behavioural data investigation</span>
+        </footer>
+
+    </main>
+
+</body>
+
+</html>

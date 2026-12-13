@@ -1,0 +1,313 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>HumanOS Intelligence | Machine Learning</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+
+<body>
+
+    <!-- SIDEBAR -->
+
+    <aside class="sidebar">
+
+        <div class="logo">
+            <h2>HumanOS</h2>
+            <p>INTELLIGENCE</p>
+        </div>
+
+        <nav>
+            <a href="{{ url_for('index') }}">Dashboard</a>
+            <a href="{{ url_for('analysis') }}">Data Exploration</a>
+            <a href="{{ url_for('statistics') }}">Statistical Analysis</a>
+            <a href="{{ url_for('machine_learning') }}" class="active">Machine Learning</a>
+            <a href="{{ url_for('about') }}">About</a>
+        </nav>
+
+        <div class="sidebar-footer">
+            <p>HUMANOS INTELLIGENCE</p>
+            <span>Behavioural Data Analysis</span>
+        </div>
+
+    </aside>
+
+
+    <!-- MAIN CONTENT -->
+
+    <main class="main-content">
+
+        <!-- PAGE HEADER -->
+
+        {% if data_mode == "demo" %}
+        <div class="data-mode-notice">SYNTHETIC DEMO DATA | These fictional figures do not represent the original research dataset.</div>
+        {% endif %}
+
+        <header class="dashboard-header">
+
+            <div>
+                <p class="eyebrow">PREDICTIVE MODELLING / 03</p>
+                <h1>Machine Learning</h1>
+
+                <p>
+                    Evaluating whether behavioural and wellbeing
+                    indicators can help estimate perceived productivity.
+                </p>
+            </div>
+
+            <div class="project-status">
+                <span class="status-dot"></span>
+                MODEL EVALUATION
+            </div>
+
+        </header>
+
+
+        <!-- INTRODUCTION -->
+
+        <section class="welcome-card">
+
+            <p class="eyebrow">MODEL OBJECTIVE</p>
+
+            <h2>Productivity Estimation</h2>
+
+            <p>
+                This analysis investigates whether daily behavioural
+                and wellbeing indicators can help estimate perceived
+                academic productivity.
+            </p>
+
+            <p>
+                Three models are compared using chronological
+                cross-validation: Dummy Regression, Linear Regression
+                and Random Forest.
+            </p>
+
+            <p>
+                The models use stress, mood, energy, sleep,
+                exercise and social contact as predictors.
+            </p>
+
+        </section>
+
+
+        {% if results_available %}
+
+
+        <!-- MODEL PERFORMANCE -->
+
+        <section class="dashboard-section">
+
+            <div class="section-heading">
+
+                <div>
+                    <p class="eyebrow">01 / MODEL EVALUATION</p>
+                    <h2>Model Performance</h2>
+
+                    <p>
+                        Average prediction performance across
+                        five chronological validation folds.
+                    </p>
+                </div>
+
+            </div>
+
+            <div class="metrics-grid">
+
+                {% for result in results %}
+
+                <div class="metric-card">
+
+                    <h3>{{ result['model'] }}</h3>
+
+                    <p>Mean Absolute Error</p>
+                    <h2>{{ "%.3f"|format(result['MAE']) }}</h2>
+
+                    <p>Root Mean Squared Error</p>
+                    <h2>{{ "%.3f"|format(result['RMSE']) }}</h2>
+
+                    <p>Mean R²</p>
+                    <h2>{{ "%.3f"|format(result['R2']) }}</h2>
+
+                </div>
+
+                {% endfor %}
+
+            </div>
+
+        </section>
+
+
+        <!-- BEST MODEL -->
+
+        <section class="welcome-card">
+
+            <p class="eyebrow">02 / BEST RESULT</p>
+
+            <h2>Best Performing Model</h2>
+
+            <p>
+                Based on the lowest average MAE, the best-performing
+                model among those tested is
+                <strong>{{ best_model['model'] }}</strong>.
+            </p>
+
+            <p>
+                Its average MAE is
+                <strong>{{ "%.3f"|format(best_model['MAE']) }}</strong>.
+            </p>
+
+            <p>
+                This identifies the model with the lowest average
+                absolute prediction error. It does not necessarily
+                mean that the model predicts productivity accurately.
+            </p>
+
+        </section>
+
+
+        <!-- MODEL COMPARISON -->
+
+        <section class="dashboard-section">
+
+            <div class="section-heading">
+
+                <div>
+                    <p class="eyebrow">03 / PERFORMANCE COMPARISON</p>
+                    <h2>Model Comparison</h2>
+
+                    <p>
+                        Comparing prediction errors, validation
+                        performance and fitted model feature importance.
+                    </p>
+                </div>
+
+            </div>
+
+            <div class="chart-grid">
+
+                <div class="chart-card">
+                    <h3>Prediction Errors</h3>
+                    {{ comparison_chart|safe }}
+                </div>
+
+                <div class="chart-card">
+                    <h3>Performance Across Validation Folds</h3>
+                    {{ fold_chart|safe }}
+                </div>
+
+                <div class="chart-card">
+                    <h3>Feature Importance</h3>
+                    {{ importance_chart|safe }}
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <!-- INTERPRETATION -->
+
+        <section class="dashboard-section">
+
+            <div class="section-heading">
+
+                <div>
+                    <p class="eyebrow">04 / FINDINGS</p>
+                    <h2>Interpretation</h2>
+                </div>
+
+            </div>
+
+            <div class="welcome-card">
+
+                <h3>Model Performance</h3>
+
+                <p>
+                    Random Forest achieved the lowest average
+                    prediction error among the three models.
+                </p>
+
+                <p>
+                    However, all three models had negative average
+                    R² values. This indicates that their squared
+                    prediction errors were worse, on average, than
+                    predicting the training-fold mean.
+                </p>
+
+                <p>
+                    Model performance also varied across validation
+                    folds. Therefore, the results do not demonstrate
+                    reliable productivity prediction.
+                </p>
+
+            </div>
+
+            <div class="welcome-card">
+
+                <h3>Important Limitations</h3>
+
+                <ul>
+                    <li>The dataset contains only 118 complete observations for this analysis.</li>
+                    <li>The data represents one individual.</li>
+                    <li>There are substantial gaps in the tracking timeline.</li>
+                    <li>The validation periods cover unequal calendar durations.</li>
+                    <li>Predictors and productivity are measured on the same day. This is an estimation exercise, not necessarily forecasting.</li>
+                    <li>Feature importance describes the fitted Random Forest model and should not be interpreted as causal influence.</li>
+                </ul>
+
+            </div>
+
+        </section>
+
+
+        {% else %}
+
+
+        <!-- MISSING RESULTS -->
+
+        <section class="welcome-card">
+
+            <p class="eyebrow">MODEL RESULTS</p>
+
+            <h2>Results Not Available</h2>
+
+            <p>
+                The machine learning results could not be loaded.
+                Please check that the following files exist:
+            </p>
+
+            <ul>
+                <li>tables/25_ml_model_comparison.csv</li>
+                <li>tables/25_ml_feature_importance.csv</li>
+                <li>tables/25_ml_fold_results.csv</li>
+            </ul>
+
+            <p>
+                Run <strong>py 25_machine_learning.py</strong> first,
+                followed by
+                <strong>py 26_machine_learning_visualisation.py</strong>.
+            </p>
+
+        </section>
+
+        {% endif %}
+
+
+        <!-- FOOTER -->
+
+        <footer class="dashboard-footer">
+            <p>HumanOS Intelligence</p>
+            <span>Personal behavioural data investigation</span>
+        </footer>
+
+    </main>
+
+</body>
+</html>

@@ -11,13 +11,25 @@ app = Flask(__name__)
 # 1. PROJECT PATHS
 # =========================================================
 
-DATA_PATH = "data/processed/humanos_cleaned.csv"
-TABLES_PATH = "tables"
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+
+PERSONAL_DATA_PATH = os.path.join(BASE_DIR, "data", "processed", "humanos_cleaned.csv")
+DEMO_DATA_PATH = os.path.join(BASE_DIR, "demo_data", "humanos_demo.csv")
+TABLES_PATH = os.path.join(BASE_DIR, "tables")
 
 
 # =========================================================
 # 2. LOAD DATA
 # =========================================================
+
+if os.path.exists(PERSONAL_DATA_PATH):
+    DATA_PATH = PERSONAL_DATA_PATH
+    DATA_MODE = "personal"
+elif os.path.exists(DEMO_DATA_PATH):
+    DATA_PATH = DEMO_DATA_PATH
+    DATA_MODE = "demo"
+else:
+    raise FileNotFoundError("No personal or synthetic demo dataset was found.")
 
 df = pd.read_csv(DATA_PATH)
 
@@ -25,6 +37,11 @@ df["date"] = pd.to_datetime(df["date"], errors="coerce")
 
 df = df.dropna(subset=["date"])
 df = df.sort_values("date").reset_index(drop=True)
+
+
+@app.context_processor
+def inject_data_mode():
+    return {"data_mode": DATA_MODE}
 
 
 # =========================================================

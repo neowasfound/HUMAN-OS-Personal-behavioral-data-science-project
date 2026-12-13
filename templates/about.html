@@ -1,0 +1,324 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>HumanOS Intelligence | About</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+
+<body>
+
+    <!-- SIDEBAR -->
+
+    <aside class="sidebar">
+
+        <div class="logo">
+            <h2>HumanOS</h2>
+            <p>INTELLIGENCE</p>
+        </div>
+
+        <nav>
+            <a href="{{ url_for('index') }}">Dashboard</a>
+            <a href="{{ url_for('analysis') }}">Data Exploration</a>
+            <a href="{{ url_for('statistics') }}">Statistical Analysis</a>
+            <a href="{{ url_for('machine_learning') }}">Machine Learning</a>
+            <a href="{{ url_for('about') }}" class="active">About</a>
+        </nav>
+
+        <div class="sidebar-footer">
+            <p>HUMANOS INTELLIGENCE</p>
+            <span>Behavioural Data Analysis</span>
+        </div>
+
+    </aside>
+
+
+    <!-- MAIN CONTENT -->
+
+    <main class="main-content">
+
+        <!-- PAGE HEADER -->
+
+        {% if data_mode == "demo" %}
+        <div class="data-mode-notice">SYNTHETIC DEMO DATA | These fictional figures do not represent the original research dataset.</div>
+        {% endif %}
+
+        <header class="dashboard-header">
+
+            <div>
+                <p class="eyebrow">PROJECT INFORMATION / 04</p>
+                <h1>About HumanOS Intelligence</h1>
+
+                <p>
+                    Understanding the relationship between
+                    behaviour, wellbeing and perceived productivity.
+                </p>
+            </div>
+
+            <div class="project-status">
+                <span class="status-dot"></span>
+                PROJECT OVERVIEW
+            </div>
+
+        </header>
+
+
+        <!-- PROJECT INTRODUCTION -->
+
+        <section class="welcome-card">
+
+            <p class="eyebrow">THE PROJECT</p>
+
+            <h2>Project Overview</h2>
+
+            <p>
+                HumanOS Intelligence is a personal data science project
+                investigating behavioural patterns, wellbeing and
+                perceived academic productivity.
+            </p>
+
+            <p>
+                The project uses daily tracking data to explore how
+                factors such as stress, mood, energy, sleep, exercise
+                and social interaction relate to academic productivity
+                and deep-work quality.
+            </p>
+
+            <p>
+                Rather than assuming that productivity is determined
+                by a single factor, the investigation examines several
+                behavioural and wellbeing indicators together.
+            </p>
+
+        </section>
+
+
+        <!-- RESEARCH QUESTION -->
+
+        <section class="dashboard-section">
+
+            <div class="section-heading">
+                <div>
+                    <p class="eyebrow">01 / RESEARCH QUESTION</p>
+                    <h2>What Are We Investigating?</h2>
+                </div>
+            </div>
+
+            <div class="welcome-card">
+
+                <h3>Central Research Question</h3>
+
+                <p>
+                    To what extent are daily behavioural and wellbeing
+                    indicators associated with perceived academic
+                    productivity and deep-work quality?
+                </p>
+
+            </div>
+
+        </section>
+
+
+        <!-- OBJECTIVES -->
+
+        <section class="dashboard-section">
+
+            <div class="section-heading">
+                <div>
+                    <p class="eyebrow">02 / RESEARCH GOALS</p>
+                    <h2>Research Objectives</h2>
+                </div>
+            </div>
+
+            <div class="welcome-card">
+
+                <ul>
+                    <li>Explore patterns in daily behaviour and wellbeing.</li>
+                    <li>Investigate associations between stress and productivity.</li>
+                    <li>Examine the relationship between social interaction and academic outcomes.</li>
+                    <li>Investigate differences in productivity across stress levels.</li>
+                    <li>Develop regression models to estimate productivity and deep-work quality.</li>
+                    <li>Evaluate whether machine learning models can estimate daily productivity.</li>
+                </ul>
+
+            </div>
+
+        </section>
+
+
+        <!-- DATA AND METHODOLOGY -->
+
+        <section class="dashboard-section">
+
+            <div class="section-heading">
+                <div>
+                    <p class="eyebrow">03 / DATA AND METHODS</p>
+                    <h2>Data and Methodology</h2>
+                </div>
+            </div>
+
+            <div class="welcome-card">
+
+                <h3>Dataset</h3>
+
+                <p>
+                    The dataset consists of personally recorded daily
+                    observations collected between August 2025 and
+                    May 2026.
+                </p>
+
+                <p>
+                    After cleaning and removing duplicate dates,
+                    the dataset contains 119 unique daily observations.
+                </p>
+
+                <h3>Statistical Methods</h3>
+
+                <ul>
+                    <li>Descriptive statistics and data visualisation.</li>
+                    <li>Spearman rank correlation.</li>
+                    <li>Mann-Whitney and Kruskal-Wallis tests.</li>
+                    <li>Dunn pairwise comparisons with Holm adjustment.</li>
+                    <li>Multiple linear regression.</li>
+                    <li>Regression diagnostics and sensitivity analysis.</li>
+                    <li>Temporal dependence analysis.</li>
+                    <li>Machine learning with chronological cross-validation.</li>
+                </ul>
+
+            </div>
+
+        </section>
+
+
+        <!-- TECHNOLOGY STACK -->
+
+        <section class="dashboard-section">
+
+            <div class="section-heading">
+                <div>
+                    <p class="eyebrow">04 / DEVELOPMENT</p>
+                    <h2>Technology Stack</h2>
+
+                    <p>
+                        Tools and libraries used to build
+                        the analysis and web application.
+                    </p>
+                </div>
+            </div>
+
+            <div class="metrics-grid">
+
+                <div class="metric-card">
+                    <h3>Python</h3>
+                    <p>Data processing and analysis</p>
+                </div>
+
+                <div class="metric-card">
+                    <h3>Pandas</h3>
+                    <p>Data manipulation</p>
+                </div>
+
+                <div class="metric-card">
+                    <h3>Scikit-learn</h3>
+                    <p>Machine learning</p>
+                </div>
+
+                <div class="metric-card">
+                    <h3>Statsmodels</h3>
+                    <p>Statistical modelling</p>
+                </div>
+
+                <div class="metric-card">
+                    <h3>Plotly</h3>
+                    <p>Interactive visualisation</p>
+                </div>
+
+                <div class="metric-card">
+                    <h3>Flask</h3>
+                    <p>Web application</p>
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <!-- LIMITATIONS -->
+
+        <section class="dashboard-section">
+
+            <div class="section-heading">
+                <div>
+                    <p class="eyebrow">05 / RESEARCH QUALITY</p>
+                    <h2>Study Limitations</h2>
+                </div>
+            </div>
+
+            <div class="welcome-card">
+
+                <ul>
+                    <li>The dataset represents one individual and cannot be generalised to a wider population.</li>
+                    <li>Several periods contain missing observations due to interruptions in daily tracking.</li>
+                    <li>Productivity and deep work are subjective self-reported measures.</li>
+                    <li>The observational design does not establish cause-and-effect relationships.</li>
+                    <li>Unrecorded factors such as deadlines and expected workload may influence the observed relationships.</li>
+                </ul>
+
+            </div>
+
+        </section>
+
+
+        <!-- PROJECT PHILOSOPHY -->
+
+        <section class="dashboard-section">
+
+            <div class="section-heading">
+                <div>
+                    <p class="eyebrow">06 / PROJECT PHILOSOPHY</p>
+                    <h2>Beyond Working Hours</h2>
+                </div>
+            </div>
+
+            <div class="welcome-card">
+
+                <p>
+                    HumanOS Intelligence approaches productivity as a
+                    multidimensional concept rather than simply measuring
+                    the number of hours spent working.
+                </p>
+
+                <p>
+                    The goal is to use data to understand patterns,
+                    question assumptions and identify possible
+                    relationships between everyday behaviour and
+                    academic performance.
+                </p>
+
+                <p>
+                    The findings are exploratory and should be
+                    interpreted within the limitations of the data.
+                </p>
+
+            </div>
+
+        </section>
+
+
+        <!-- FOOTER -->
+
+        <footer class="dashboard-footer">
+            <p>HumanOS Intelligence</p>
+            <span>Personal behavioural data investigation</span>
+        </footer>
+
+    </main>
+
+</body>
+</html>
