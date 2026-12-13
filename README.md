@@ -1,16 +1,18 @@
 # HumanOS Intelligence
+
 ### Understanding how I work, rest and procrastinate.
 
 **A Personal Data Science, Statistics & Machine Learning Project**
 
-HumanOS Intelligence started with something pretty simple: tracking my own daily life.
+HumanOS Intelligence started with something simple: tracking my own daily life.
 
-I wanted to understand my routines better, especially how my mood, energy, sleep, stress and other everyday behaviours relate to my academic productivity.
-Instead of using a dataset downloaded from the internet, I decided to use something much closer to home: **my own personal tracking data, collected from my actual day-to-day experiences.**
+I wanted to understand my routines better, particularly how my mood, energy, sleep, stress and other everyday behaviours relate to my academic productivity.
 
-What started as personal tracking eventually turned into a full data science project, combining statistics, machine learning, data visualisation and web development.
+Rather than working with a publicly available dataset, I decided to investigate something much closer to home: my own daily tracking data.
 
-The idea is simple: take the data I collected about myself and see what it can actually tell me.
+What started as personal tracking gradually developed into a data science project combining statistical analysis, machine learning, data visualisation and web development.
+
+The idea is simple: take the data I collected about myself and investigate what it can actually tell me.
 
 ---
 
@@ -18,12 +20,11 @@ The idea is simple: take the data I collected about myself and see what it can a
 
 **To what extent are daily behavioural and wellbeing indicators associated with perceived academic productivity and deep-work quality?**
 
-I wanted to investigate whether there were noticeable relationships between different aspects of my daily life and how productive I felt.
+The project investigates potential relationships between everyday behavioural and wellbeing indicators and two subjective outcomes: perceived academic productivity and deep-work quality.
 
-Some of the variables I explored include:
+Variables explored include:
 
-- Mood
-- Energy levels
+- Mood and energy levels
 - Sleep duration
 - Stress levels
 - Exercise
@@ -32,153 +33,233 @@ Some of the variables I explored include:
 - Perceived productivity
 - Deep-work quality
 
-These aren't observations from a group of participants. They're records from my own daily tracking.
+The original dataset represents one individual's daily tracking observations, not a sample of multiple participants.
 
 ---
 
-## What I Wanted to Achieve
+## Project Objectives
 
-The project gave me an opportunity to take something personal and approach it from a technical perspective.
+The main objectives were to:
 
-My main objectives were to:
-
-- Clean and organise my personally collected data.
-- Explore patterns in my daily routines and behaviours.
-- Investigate relationships between wellbeing and perceived productivity.
-- Apply statistical methods to test those relationships.
-- Build and evaluate machine learning models.
-- Develop an interactive dashboard to bring the results together.
+- Audit, clean and prepare personally collected data.
+- Explore patterns in daily behaviours and wellbeing indicators.
+- Investigate associations between behavioural factors and perceived productivity.
+- Apply statistical methods to examine relationships and test hypotheses.
+- Develop and evaluate machine learning models.
+- Build an interactive dashboard to communicate the analytical work.
 
 ---
 
-## The Technical Side
+## Technical Stack
 
-I used a combination of tools and libraries from my Computer Science and Statistics background.
-
-| Area | Tools |
+| Area | Technologies |
 |---|---|
-| Programming | Python | 
-| Data manipulation | Pandas, NumPy | Claude AI |
-| Statistical analysis | SciPy, Statsmodels |
-| Machine learning | Scikit-learn | Claude AI
+| Programming | Python |
+| Data manipulation | Pandas, NumPy |
+| Statistical analysis | SciPy, Statsmodels, Scikit-posthocs |
+| Machine learning | Scikit-learn |
 | Visualisation | Matplotlib, Plotly |
 | Web development | Flask, HTML, CSS |
+| Development assistance | Claude AI |
 
 ---
 
-## What Goes Into the Project?
+## Project Workflow
 
-### 01. Data Preparation
+### 01. Data Auditing and Preparation
 
-Before doing any analysis, I needed to understand what I was working with.
+The project begins with an audit of the collected dataset.
 
-This involved auditing the dataset, handling missing values, checking duplicates and preparing the recorded observations for analysis.
+This includes examining data types, missing values, duplicate records, variable consistency and the overall structure of the observations.
 
-### 02. Data Exploration
+The cleaning process prepares the data for subsequent statistical analysis.
 
-This is where things started getting interesting.
+### 02. Exploratory Data Analysis
 
-I explored how different variables behaved over time and used visualisations to look for patterns in my mood, energy, stress, sleep and productivity.
+Exploratory analysis investigates the distribution and behaviour of the recorded variables.
+
+Visualisations and descriptive statistics are used to examine patterns involving mood, energy, stress, sleep, exercise and productivity.
 
 ### 03. Statistical Analysis
 
-I moved beyond simply looking at charts and started testing relationships in the data.
+The statistical component moves beyond visual exploration to investigate relationships and evaluate evidence.
 
-Some of the methods I used include:
+Methods include:
 
 - Descriptive statistics
-- Spearman correlation
+- Spearman rank correlation
 - Hypothesis testing
 - Group comparisons
-- Multiple comparison adjustments
+- Multiple-comparison adjustments
 - Regression modelling
+- HC3 heteroskedasticity-robust standard errors
 - Regression diagnostics
 - Sensitivity analysis
+- Temporal analysis
 
 ### 04. Machine Learning
 
-I also explored whether machine learning could identify useful patterns in my recorded behavioural and wellbeing indicators.
+Machine learning was explored to investigate whether behavioural and wellbeing indicators could help predict perceived productivity.
 
-This involved developing predictive models, comparing their performance and investigating feature importance.
+The process includes model development, cross-validation and performance evaluation.
 
-### 05. Building the Dashboard
+Predictive performance is interpreted critically, particularly given the limited size and personal nature of the dataset.
 
-I wanted somewhere to bring all the work together.
+### 05. Interactive Dashboard
 
-So I developed a Flask web application with interactive visualisations and dedicated sections for exploring the data, viewing statistical results and examining machine learning models.
+A Flask application brings the analytical work together through an interactive web interface.
 
-The dashboard is designed to make the analysis easier to explore without having to go through every individual Python script.
+The dashboard contains five main sections:
+
+| Section | Purpose |
+|---|---|
+| Dashboard | Overview of the project and key indicators |
+| Data Exploration | Explore recorded variables and distributions |
+| Statistical Analysis | Examine statistical findings and relationships |
+| Machine Learning | Explore predictive modelling results |
+| About | Project background, methodology and limitations |
 
 ---
 
+## Public Demo and Data Privacy
 
-## A Few Things Worth Keeping in Mind
+The original dataset contains personal daily tracking information and is therefore not included in this public repository.
 
-This project is personal, and so are the limitations of the data.
+Instead, the public dashboard uses a **synthetic demonstration dataset** containing fictional observations.
 
-A few things I had to keep in mind while working with it:
+This allows visitors to run and explore the application without accessing the original personal records.
 
-- The observations represent one individual, so the findings cannot automatically be generalised to other people.
-- Productivity and deep-work scores are subjective assessments.
-- A correlation doesn't mean one variable causes another.
-- Some periods have missing observations because I stopped tracking for a while. Those gaps shouldn't be interpreted as days when nothing happened.
-- Other factors, such as academic deadlines and workload, may influence the relationships I observed.
+A few important distinctions:
 
-I think understanding these limitations is just as important as presenting the results themselves.
+- The synthetic dataset is generated for demonstration purposes.
+- Its observations do not represent my actual daily experiences.
+- Demo dashboard outputs must not be interpreted as findings from the original research.
+- The original dataset remains separate from the public repository.
+
+The application automatically checks for a local personal dataset first. If one is unavailable, it loads the synthetic demonstration dataset.
 
 ---
 
 ## Getting Started
 
-Clone the repository:
+### Requirements
+
+- Python 3
+- pip
+
+### 1. Clone the repository
 
 ```bash
-git clone YOUR_REPOSITORY_URL
-cd HumanOS-Intelligence
+git clone https://github.com/neowasfound/HUMAN-OS-Personal-behavioral-data-science-project.git
+cd HUMAN-OS-Personal-behavioral-data-science-project
 ```
 
-Install the required libraries:
+### 2. Create a virtual environment
 
 ```bash
-py -m pip install pandas numpy matplotlib scipy statsmodels scikit-learn openpyxl scikit-posthocs Flask plotly
+py -m venv venv
 ```
 
-The application expects a locally available cleaned dataset at:
+### 3. Activate the environment
 
-```text
-data/processed/humanos_cleaned.csv
+Windows:
+
+```bash
+venv\Scripts\activate
 ```
 
-The original personal dataset is not included in this public repository.
+### 4. Install dependencies
 
-Once an appropriate local dataset is available, run:
+```bash
+py -m pip install -r requirements.txt
+```
+
+### 5. Run the application
 
 ```bash
 py app.py
 ```
 
-Then open:
+### 6. Open the dashboard
+
+Visit:
 
 ```text
 http://127.0.0.1:5000
 ```
 
+The application should automatically load the synthetic demonstration dataset included in `demo_data/`.
+
+---
+
+## Repository Structure
+
+```text
+HumanOS-Intelligence/
+│
+├── 01_data_audit.py
+├── 02_cleaning.py
+├── ...
+├── 26_machine_visualisation.py
+│
+├── app.py
+├── requirements.txt
+├── README.md
+├── .gitignore
+│
+├── demo_data/
+│   ├── generate_demo_data.py
+│   └── humanos_demo.csv
+│
+├── static/
+│   ├── css/
+│   │   └── style.css
+│   └── images/
+│       └── logo-meme.jpg
+│
+└── templates/
+    ├── index.html
+    ├── analysis.html
+    ├── statistics.html
+    ├── machine_learning.html
+    └── about.html
+```
+
+The numbered Python scripts document the progression of the original data analysis workflow.
+
+**Note:** The original analysis scripts require the corresponding private dataset at `data/processed/humanos_cleaned.csv`. That dataset is not included in this repository. The synthetic demo dataset is intended for the Flask dashboard, not as a replacement for the original research data.
+
+---
+
+## Limitations and Considerations
+
+The project has several important limitations:
+
+- **Single-person dataset:** The observations represent one individual and cannot automatically be generalised to other people.
+- **Subjective measurements:** Productivity and deep-work scores are self-assessments rather than objective performance measurements.
+- **Observational data:** Identified associations do not establish causal relationships.
+- **Tracking gaps:** Missing periods reflect interruptions in the tracking habit, not necessarily inactivity.
+- **Potential confounding factors:** Academic workload, deadlines and other external circumstances may influence the observed relationships.
+- **Limited sample size:** The available observations restrict the complexity and generalisability of statistical and predictive models.
+
+These limitations are considered when interpreting the analytical results.
+
 ---
 
 ## What I Took Away From This
 
-One of the things I enjoyed most about this project was being able to connect concepts from Computer Science and Statistics to something I actually experience every day.
+One of the things I enjoyed most about this project was connecting concepts from Computer Science and Statistics to something I experience every day.
 
-I got to work through the entire process, from collecting and preparing data to investigating relationships, building models and developing an application to present the results.
+I worked through the process of collecting and preparing data, exploring patterns, investigating relationships, developing statistical models and building an application to present the work.
 
-It also reminded me that data doesn't always tell the story you expect. Sometimes the interesting part isn't finding a strong relationship, but understanding why a relationship exists, what might be influencing it and what the data cannot tell you.
+It also taught me that data doesn't always tell the story you expect. Sometimes the interesting part isn't finding a strong relationship, but understanding why it might exist, what could influence it and what the data cannot tell you.
 
-**HumanOS Intelligence is essentially my attempt to turn personal tracking into a data science investigation.**
+HumanOS Intelligence is essentially my attempt to turn personal tracking into a data science investigation.
 
 ---
 
 **Project:** HumanOS Intelligence  
-**Focus:** Personal Data Science, Behavioural Analytics, Statistics & Machine Learning  
-**Built with:** Python, Flask and Scikit-learn
+**Focus:** Personal Data Science, Behavioural Analytics, Statistics and Machine Learning  
+**Built with:** Python, Flask, Pandas, Scikit-learn and Statsmodels
 
-*All underlying observations originate from my own personal daily tracking.*
+*The original research observations originate from my own personal daily tracking. The publicly available demonstration data is synthetic.*
