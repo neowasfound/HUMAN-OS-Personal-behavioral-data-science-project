@@ -12,15 +12,15 @@ Rather than working with a publicly available dataset, I decided to investigate 
 
 What started as personal tracking gradually developed into a data science project combining statistical analysis, machine learning, data visualisation and web development.
 
-The idea is simple: take the data I collected about myself and investigate what it can actually tell me.
+The idea is simple take the data I collected about myself and investigate what it can actually tell me.
 
 ---
 
 ## The Research Question
 
-**To what extent are daily behavioural and wellbeing indicators associated with perceived academic productivity and deep-work quality?**
+**To what extent are daily behavioural and wellbeing indicators associated with perceived academic productivity and deep work quality?**
 
-The project investigates potential relationships between everyday behavioural and wellbeing indicators and two subjective outcomes: perceived academic productivity and deep-work quality.
+The project investigates potential relationships between everyday behavioural and wellbeing indicators and two subjective outcomes: perceived academic productivity and deep work quality.
 
 Variables explored include:
 
