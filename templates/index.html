@@ -2,305 +2,1116 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="theme-color" content="#070a10">
-    <title>HumanOS Intelligence | Dashboard</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="A personal data science project exploring how daily behaviour and wellbeing relate to perceived academic productivity.">
+<meta name="color-scheme" content="dark light">
+
+<title>HumanOS Intelligence</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+<script src="https://cdn.plot.ly/plotly-2.35.2.min.js" charset="utf-8"></script>
+
+<style>
+/* Horizontal navigation */
+body {
+    display: block;
+}
+
+.site-header {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 2rem;
+    min-height: 76px;
+    padding: 0 5%;
+    background: var(--side);
+    border-bottom: 1px solid var(--line);
+}
+
+.site-brand {
+    flex: 0 0 auto;
+    color: var(--text);
+    text-decoration: none;
+}
+
+.site-brand span {
+    display: block;
+    font-family: var(--serif);
+    font-size: 1.5rem;
+    line-height: 1.1;
+}
+
+.site-brand small {
+    color: var(--muted);
+    font-size: 0.65rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+}
+
+.site-nav {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+
+.site-nav::-webkit-scrollbar {
+    display: none;
+}
+
+.site-nav a {
+    flex: 0 0 auto;
+    padding: 0.65rem 0.85rem;
+    border-radius: 4px;
+    color: var(--muted);
+    font-size: var(--step--1);
+    text-decoration: none;
+    transition: color 150ms, background 150ms;
+}
+
+.site-nav a:hover,
+.site-nav a.active {
+    background: var(--raised);
+    color: var(--text);
+}
+
+.site-nav a.active {
+    box-shadow: inset 0 -2px var(--accent);
+}
+
+.main-content {
+    width: min(100%, 100rem);
+    max-width: none;
+    padding: var(--space-2xl) clamp(1.25rem, 5vw, 5rem);
+}
+
+.page-section {
+    scroll-margin-top: 100px;
+}
+
+@media (max-width: 700px) {
+    .site-header {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 0.6rem;
+        padding: 0.8rem 1rem 0;
+    }
+
+    .site-brand span {
+        font-size: 1.3rem;
+    }
+
+    .site-nav {
+        width: 100%;
+        margin: 0;
+    }
+
+    .site-nav a {
+        padding: 0.6rem 0.7rem;
+    }
+
+    .main-content {
+        padding: var(--space-l) 1rem;
+    }
+
+    .page-section {
+        scroll-margin-top: 110px;
+    }
+}
+</style>
 </head>
+
 <body>
 
-    <aside class="sidebar">
-        <a class="logo" href="{{ url_for('index') }}" aria-label="HumanOS Intelligence home">
-            <span class="logo-name">HumanOS</span>
-            <span class="logo-subtitle">INTELLIGENCE</span>
-        </a>
+<div class="progress" id="progress"></div>
 
-        <p class="nav-label">WORKSPACE</p>
-        <nav aria-label="Main navigation">
-            <a href="{{ url_for('index') }}" class="active">Dashboard</a>
-            <a href="{{ url_for('analysis') }}">Data Exploration</a>
-            <a href="{{ url_for('statistics') }}">Statistical Analysis</a>
-            <a href="{{ url_for('machine_learning') }}">Machine Learning</a>
-            <a href="{{ url_for('about') }}">About</a>
-        </nav>
+<header class="site-header">
 
-        <div class="sidebar-footer">
-            <span class="sidebar-footer-mark"></span>
-            <div>
-                <strong>HUMANOS INTELLIGENCE</strong>
-                <small>Personal data science project</small>
+    <a class="site-brand" href="#top" aria-label="HumanOS Intelligence home">
+        <span>HumanOS</span>
+        <small>Intelligence</small>
+    </a>
+
+    <nav class="site-nav" id="nav" aria-label="Main navigation">
+        <a href="#overview" class="active" aria-current="true">Overview</a>
+        <a href="#exploration">Exploration</a>
+        <a href="#statistics">Statistics</a>
+        <a href="#machine-learning">Machine learning</a>
+        <a href="#about">About</a>
+    </nav>
+
+</header>
+
+<main class="main-content" id="top">
+
+{% if mode == 'demo' %}
+<div class="demo-banner">
+    <strong>Demo data.</strong>
+    This page uses a synthetic dataset. Charts and averages are fictional; the statistical findings and project discussion describe the original private research.
+</div>
+{% endif %}
+
+
+<!-- OVERVIEW -->
+
+<section id="overview" class="page-section">
+
+    <div class="hero">
+
+        <div class="hero-text">
+
+            <h1>How I work, rest and procrastinate</h1>
+
+            <p>
+                I track my own days: mood, energy, sleep, stress, exercise
+                and how productive I felt. This project asks what that
+                data can and cannot tell me.
+            </p>
+
+            <div class="hero-actions">
+                <a href="#exploration" class="primary-link">
+                    Explore the data
+                </a>
             </div>
+
         </div>
-    </aside>
 
-    <main class="main-content">
+        <div class="panel hero-glance">
 
-        {% if data_mode == "demo" %}
-        <div class="data-mode-notice">SYNTHETIC DEMO DATA | These fictional figures do not represent the original research dataset.</div>
+            <dl class="readout">
+
+                <div>
+                    <dt>Productivity</dt>
+                    <dd>
+                        {% if avg_prod is not none %}
+                            {{ avg_prod }} <span class="unit">/ 5</span>
+                        {% else %}
+                            N/A
+                        {% endif %}
+                    </dd>
+                </div>
+
+                <div>
+                    <dt>Deep work</dt>
+                    <dd>
+                        {% if avg_deep is not none %}
+                            {{ avg_deep }} <span class="unit">/ 5</span>
+                        {% else %}
+                            N/A
+                        {% endif %}
+                    </dd>
+                </div>
+
+                <div>
+                    <dt>Stress</dt>
+                    <dd>
+                        {% if avg_stress is not none %}
+                            {{ avg_stress }} <span class="unit">/ 5</span>
+                        {% else %}
+                            N/A
+                        {% endif %}
+                    </dd>
+                </div>
+
+                <div>
+                    <dt>Recorded days</dt>
+                    <dd>{{ n }}</dd>
+                </div>
+
+            </dl>
+
+        </div>
+
+    </div>
+
+
+    <div class="signal" id="signal" data-values='{{ spark|tojson }}'>
+
+        <div class="signal-head">
+            <strong>Productivity over time</strong>
+            <span id="signal-note"></span>
+        </div>
+
+        <svg viewBox="0 0 1000 130"
+             preserveAspectRatio="none"
+             role="img"
+             aria-label="Line chart showing daily productivity scores">
+
+            <path class="area" id="sig-area"></path>
+            <path class="line" id="sig-line"></path>
+            <circle class="dot" id="sig-dot" r="4.5"></circle>
+
+        </svg>
+
+    </div>
+
+
+    <div class="panel">
+
+        <h3>What stands out</h3>
+
+        <dl class="readout">
+
+            <div>
+                <dt>Strongest relationship with productivity</dt>
+                <dd>
+                    {{ top.label }}
+                    <small>
+                        {{ top.direction|lower }},
+                        Spearman ρ = {{ top.rho }},
+                        {{ top.n }} days
+                    </small>
+                </dd>
+            </div>
+
+            <div>
+                <dt>Highest productivity score</dt>
+                <dd>
+                    {% if hi is not none %}
+                        {{ hi }} <span class="unit">/ 5</span>
+                    {% else %}
+                        N/A
+                    {% endif %}
+                    <small>{{ hi_date }}</small>
+                </dd>
+            </div>
+
+            <div>
+                <dt>Lowest productivity score</dt>
+                <dd>
+                    {% if lo is not none %}
+                        {{ lo }} <span class="unit">/ 5</span>
+                    {% else %}
+                        N/A
+                    {% endif %}
+                    <small>{{ lo_date }}</small>
+                </dd>
+            </div>
+
+        </dl>
+
+    </div>
+
+    <div class="note">
+        <b aria-hidden="true">i</b>
+        <p>
+            A productivity score of zero may represent an intentional
+            rest day, not a bad one. These are associations in one
+            person's observational data, not evidence of cause and effect.
+        </p>
+    </div>
+
+</section>
+
+
+<!-- DATA EXPLORATION -->
+
+<section id="exploration" class="page-section">
+
+    <div class="section-heading">
+        <h2>Behaviour over time</h2>
+        <p>{{ n_filtered }} days in view</p>
+    </div>
+
+    <div class="region">
+
+        <form method="GET"
+              action="{{ url_for('index') }}#exploration"
+              class="filter-panel">
+
+            <div class="date-field">
+                <label for="start_date">Start date</label>
+                <input type="date"
+                       id="start_date"
+                       name="start_date"
+                       value="{{ start_date or '' }}">
+            </div>
+
+            <div class="date-field">
+                <label for="end_date">End date</label>
+                <input type="date"
+                       id="end_date"
+                       name="end_date"
+                       value="{{ end_date or '' }}">
+            </div>
+
+            <button type="submit">Apply</button>
+
+            <nav class="presets" aria-label="Quick date ranges">
+
+                {% for p in presets %}
+                    <a href="{{ p.url }}"
+                       {% if p.active %}aria-current="true"{% endif %}>
+                        {{ p.label }}
+                    </a>
+                {% endfor %}
+
+            </nav>
+
+        </form>
+
+
+        {% if charts %}
+
+            <div class="chart-grid">
+                {% for c in charts %}
+                    <div class="chart-card">
+                        {{ c|safe }}
+                    </div>
+                {% endfor %}
+            </div>
+
+        {% else %}
+
+            <p class="empty">
+                No days in this range.
+                Choose a wider range or
+                <a href="{{ url_for('index', _anchor='exploration') }}">
+                    show all days
+                </a>.
+            </p>
+
         {% endif %}
 
-        <header class="dashboard-header">
-            <div>
-                <p class="eyebrow">PERSONAL ANALYTICS PLATFORM</p>
-                <h1>Dashboard</h1>
-                <p class="page-description">A snapshot of my behavioural and academic tracking data.</p>
+    </div>
+
+</section>
+
+
+<!-- STATISTICS -->
+
+<section id="statistics" class="page-section">
+
+    <div class="section-heading">
+        <h2>Relationships in the data</h2>
+    </div>
+
+
+    <h3 class="sub">Correlation with academic outcomes</h3>
+
+    <p class="lead">
+        Stress and social contact showed the strongest positive
+        associations with productivity and deep work.
+    </p>
+
+    <div class="panel">
+
+        <div class="table-wrap">
+
+            <table>
+
+                <thead>
+                    <tr>
+                        <th>Predictor</th>
+                        <th>Outcome</th>
+                        <th>
+                            <abbr title="Spearman rank correlation, ranging from -1 to 1">
+                                Spearman ρ
+                            </abbr>
+                        </th>
+                        <th>Strength</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                    <tr class="lead">
+                        <td>Stress</td>
+                        <td>Productivity</td>
+                        <td>0.576</td>
+                        <td class="bar"><span style="--w:57.6%"></span></td>
+                    </tr>
+
+                    <tr>
+                        <td>Stress</td>
+                        <td>Deep work</td>
+                        <td>0.540</td>
+                        <td class="bar"><span style="--w:54%"></span></td>
+                    </tr>
+
+                    <tr>
+                        <td>Social contact</td>
+                        <td>Productivity</td>
+                        <td>0.524</td>
+                        <td class="bar"><span style="--w:52.4%"></span></td>
+                    </tr>
+
+                    <tr>
+                        <td>Social contact</td>
+                        <td>Deep work</td>
+                        <td>0.499</td>
+                        <td class="bar"><span style="--w:49.9%"></span></td>
+                    </tr>
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+    </div>
+
+    <p class="prose">
+        All four associations were positive and remained significant
+        after adjusting for multiple comparisons. They do not establish
+        causation. Academic pressure and engagement may help explain
+        these relationships.
+    </p>
+
+
+    <h3 class="sub">Stress groups</h3>
+
+    <p class="lead">
+        Average productivity and deep-work scores increased across
+        the observed stress groups.
+    </p>
+
+    <div class="panel">
+
+        <div class="table-wrap">
+
+            <table>
+
+                <thead>
+                    <tr>
+                        <th>Stress group</th>
+                        <th>Days</th>
+                        <th>Mean productivity</th>
+                        <th>Mean deep work</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                    <tr>
+                        <td>Low (0 to 1)</td>
+                        <td>26</td>
+                        <td>0.39</td>
+                        <td>0.31</td>
+                    </tr>
+
+                    <tr>
+                        <td>Moderate (1.5 to 3.5)</td>
+                        <td>77</td>
+                        <td>2.08</td>
+                        <td>1.88</td>
+                    </tr>
+
+                    <tr>
+                        <td>High (4 to 5)</td>
+                        <td>15</td>
+                        <td>3.40</td>
+                        <td>2.87</td>
+                    </tr>
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+    </div>
+
+    <p class="prose">
+        Kruskal-Wallis tests found significant differences between
+        the groups. Many low-stress days were intentional rest days,
+        so their lower scores do not necessarily represent poor
+        performance. These are exploratory groups, not clinical categories.
+    </p>
+
+
+    <h3 class="sub">Regression</h3>
+
+    <p class="lead">
+        Stress and social contact together explained 43.56% of the
+        observed variation in productivity.
+    </p>
+
+    <div class="panel">
+
+        <div class="table-wrap">
+
+            <table>
+
+                <thead>
+                    <tr>
+                        <th>Outcome</th>
+                        <th>
+                            <abbr title="Share of variation explained by the model">
+                                R²
+                            </abbr>
+                        </th>
+                        <th>Stress coefficient</th>
+                        <th>Social contact coefficient</th>
+                        <th>Days</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                    <tr>
+                        <td>Productivity</td>
+                        <td>43.56%</td>
+                        <td>0.5423</td>
+                        <td>1.3743</td>
+                        <td>116</td>
+                    </tr>
+
+                    <tr>
+                        <td>Deep work</td>
+                        <td>36.30%</td>
+                        <td>0.4498</td>
+                        <td>1.3044</td>
+                        <td>116</td>
+                    </tr>
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+    </div>
+
+    <p class="prose">
+        Both predictors were significant in both models (p &lt; 0.001),
+        holding the other constant. The coefficients describe
+        differences in reported scores, not causal effects.
+    </p>
+
+    <details>
+        <summary>Model diagnostics and limitations</summary>
+
+        <p>
+            Residual variance was unequal, so HC3 heteroskedasticity-robust
+            standard errors were used. The residuals also showed
+            short-term dependence over time, which HC3 does not correct.
+        </p>
+
+    </details>
+
+</section>
+
+
+<!-- MACHINE LEARNING -->
+
+<section id="machine-learning" class="page-section">
+
+    <div class="section-heading">
+        <h2>Can behaviour predict productivity?</h2>
+    </div>
+
+
+    {% if ml_ok %}
+
+        <div class="panel">
+
+            <div class="table-wrap">
+
+                <table>
+
+                    <thead>
+                        <tr>
+                            <th>Model</th>
+
+                            <th>
+                                <abbr title="Mean absolute error: average prediction error in score points">
+                                    MAE
+                                </abbr>
+                            </th>
+
+                            <th>
+                                <abbr title="Root mean squared error">
+                                    RMSE
+                                </abbr>
+                            </th>
+
+                            <th>
+                                <abbr title="Share of variation explained. Negative values indicate worse performance than the mean baseline">
+                                    Mean R²
+                                </abbr>
+                            </th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+
+                        {% for r in ml_rows %}
+
+                            <tr>
+                                <td>{{ r.name }}</td>
+
+                                <td>
+                                    {{ "%.3f"|format(r.MAE) }}
+                                </td>
+
+                                <td>
+                                    {{ "%.3f"|format(r.RMSE) }}
+                                </td>
+
+                                <td>
+                                    {% if r.R2 is not none %}
+                                        {{ "%.3f"|format(r.R2) }}
+                                    {% else %}
+                                        N/A
+                                    {% endif %}
+                                </td>
+                            </tr>
+
+                        {% endfor %}
+
+                    </tbody>
+
+                </table>
+
             </div>
 
-            <div class="project-status">
-                <span class="status-dot"></span>
-                PERSONAL PROJECT
-            </div>
-        </header>
+        </div>
 
-        <section class="dashboard-hero">
-            <div class="hero-content">
-                <p class="eyebrow">A PERSONAL DATA SCIENCE PROJECT</p>
 
-                <h2>Understanding how I work, rest and procrastinate.</h2>
+        <p class="prose">
+            Lowest average error:
+            <strong>{{ best_name }}</strong>
+            (MAE {{ "%.3f"|format(best_mae) }}).
+            This makes it the least inaccurate model in the comparison,
+            not necessarily an accurate one.
+        </p>
 
-                <p>
-                    I use my own daily tracking data to explore the relationship
-                    between behaviour, wellbeing and perceived academic productivity.
-                    This is an honest look at the patterns behind my routines.
-                </p>
 
-                <div class="hero-actions">
-                    <a href="{{ url_for('analysis') }}" class="primary-link">
-                        Explore the data <span aria-hidden="true">↗</span>
-                    </a>
+        <div class="chart-grid">
 
-                    <a href="{{ url_for('about') }}" class="secondary-link">
-                        How the project works
-                    </a>
+            {% for c in ml_charts %}
+
+                <div class="chart-card">
+                    {{ c|safe }}
                 </div>
-            </div>
 
-            <div class="hero-decoration" aria-hidden="true">
-                <div class="hero-circle circle-one"></div>
-                <div class="hero-circle circle-two"></div>
+            {% endfor %}
 
-                <div class="hero-symbol">
-                    <img src="{{ url_for('static', filename='images/logo-meme.jpg') }}" alt="">
-                </div>
+        </div>
 
-                <span class="hero-orbit-dot"></span>
-            </div>
 
-            <div class="hero-index" aria-hidden="true">01 / HUMANOS</div>
-        </section>
+        <p class="prose">
+            <strong>All three models had negative average R² values.</strong>
+            Their predictions performed worse than simply predicting
+            the training-fold mean. Performance also varied between
+            validation folds, providing no evidence of reliable
+            productivity prediction.
+        </p>
 
-        <section class="dashboard-section">
-            <div class="section-heading">
-                <div>
-                    <p class="eyebrow">AT A GLANCE</p>
-                    <h2>Tracking overview</h2>
-                </div>
 
-                <p>Based on recorded observations</p>
-            </div>
+        <details>
 
-            <div class="metrics-grid">
+            <summary>Why this is not forecasting</summary>
 
-                <article class="metric-card metric-card-primary">
-                    <span class="metric-kicker">DATASET</span>
-                    <h3>Recorded days</h3>
-                    <div class="metric-value">{{ observations }}</div>
-                    <p>Available daily observations</p>
-                </article>
+            <p>
+                The dataset contains only about 118 observations from
+                one person. Predictors and outcomes were measured on
+                the same day, and the tracking contains gaps.
+                Feature importance describes the fitted random forest;
+                it does not establish causation.
+            </p>
 
-                <article class="metric-card">
-                    <span class="metric-kicker">ACADEMIC OUTCOME</span>
-                    <h3>Average productivity</h3>
+        </details>
 
-                    <div class="metric-value">
-                        {% if avg_productivity is not none %}
-                            {{ avg_productivity }}<small>/ 5</small>
-                        {% else %}
-                            N/A
-                        {% endif %}
-                    </div>
 
-                    <p>Subjective daily productivity score</p>
-                </article>
+    {% else %}
 
-                <article class="metric-card">
-                    <span class="metric-kicker">FOCUS</span>
-                    <h3>Average deep work</h3>
+        <div class="panel">
 
-                    <div class="metric-value">
-                        {% if avg_deep_work is not none %}
-                            {{ avg_deep_work }}<small>/ 5</small>
-                        {% else %}
-                            N/A
-                        {% endif %}
-                    </div>
+            <h3>Model results not found</h3>
 
-                    <p>Subjective quality of focused work</p>
-                </article>
+            <p>
+                The following files should be available in
+                <code>tables/</code>:
+            </p>
 
-                <article class="metric-card">
-                    <span class="metric-kicker">WELLBEING</span>
-                    <h3>Average stress</h3>
+            <ul>
+                <li><code>25_ml_model_comparison.csv</code></li>
+                <li><code>25_ml_feature_importance.csv</code></li>
+                <li><code>25_ml_fold_results.csv</code></li>
+            </ul>
 
-                    <div class="metric-value">
-                        {% if avg_stress is not none %}
-                            {{ avg_stress }}<small>/ 5</small>
-                        {% else %}
-                            N/A
-                        {% endif %}
-                    </div>
+            <p>
+                Run <code>py 25_machine_learning.py</code>,
+                followed by
+                <code>py 26_machine_learning_visualisation.py</code>.
+            </p>
 
-                    <p>Self-reported daily stress level</p>
-                </article>
+        </div>
 
-            </div>
-        </section>
+    {% endif %}
 
-        <section class="dashboard-section">
-            <div class="section-heading">
-                <div>
-                    <p class="eyebrow">PATTERNS IN THE DATA</p>
-                    <h2>Daily insights</h2>
-                </div>
+</section>
 
-                <p>Descriptive observations, not predictions</p>
-            </div>
 
-            <div class="metrics-grid insight-grid">
+<!-- ABOUT -->
 
-                <article class="metric-card insight-card">
-                    <span class="metric-kicker">HIGHEST RECORDED</span>
-                    <h3>Productivity</h3>
+<section id="about" class="page-section">
 
-                    <div class="metric-value">
-                        {% if highest_productivity is not none %}
-                            {{ highest_productivity }}<small>/ 5</small>
-                        {% else %}
-                            N/A
-                        {% endif %}
-                    </div>
+    <div class="section-heading">
+        <h2>About the project</h2>
+    </div>
 
-                    <p>{{ highest_productivity_date }}</p>
-                </article>
 
-                <article class="metric-card insight-card">
-                    <span class="metric-kicker">LOWEST RECORDED</span>
-                    <h3>Productivity</h3>
+    <div class="panel">
 
-                    <div class="metric-value">
-                        {% if lowest_productivity is not none %}
-                            {{ lowest_productivity }}<small>/ 5</small>
-                        {% else %}
-                            N/A
-                        {% endif %}
-                    </div>
+        <h3>Research question</h3>
 
-                    <p>{{ lowest_productivity_date }}</p>
-                </article>
+        <p>
+            To what extent are daily behavioural and wellbeing indicators
+            associated with perceived academic productivity and
+            deep-work quality?
+        </p>
 
-                <article class="metric-card insight-card">
-                    <span class="metric-kicker">STRONGEST OBSERVED</span>
-                    <h3>Association</h3>
+        <p>
+            The dataset contains my own daily records from August 2025
+            to May 2026, with 119 unique days after cleaning.
+            Productivity is treated as more than hours worked.
+        </p>
 
-                    <div class="metric-value metric-text-value">
-                        {{ strongest_association.label }}
-                    </div>
+    </div>
 
-                    <p>Spearman's ρ = {{ strongest_association.rho }}</p>
-                </article>
 
-                <article class="metric-card insight-card">
-                    <span class="metric-kicker">DIRECTION</span>
-                    <h3>Association</h3>
+    <div class="pair">
 
-                    <div class="metric-value metric-text-value">
-                        {{ strongest_association.direction }}
-                    </div>
+        <div class="panel">
 
-                    <p>Based on {{ strongest_association.n }} paired observations</p>
-                </article>
+            <h3>Methods</h3>
 
-            </div>
+            <details>
 
-            <div class="context-note">
-                <span class="context-note-icon" aria-hidden="true">i</span>
+                <summary>Statistical and analytical techniques</summary>
 
-                <p>
-                    A productivity score of zero may reflect an intentional rest day
-                    rather than poor performance. These results describe associations
-                    in one person's observational data and do not establish causation.
-                </p>
-            </div>
-        </section>
+                <ul>
+                    <li>Descriptive statistics and visualisation</li>
+                    <li>Spearman rank correlation</li>
+                    <li>Mann-Whitney and Kruskal-Wallis tests</li>
+                    <li>Dunn pairwise tests with Holm adjustment</li>
+                    <li>Multiple linear regression and diagnostics</li>
+                    <li>Temporal dependence and sensitivity analysis</li>
+                    <li>Machine learning with chronological cross-validation</li>
+                </ul>
 
-        <section class="dashboard-section">
-            <div class="section-heading">
-                <div>
-                    <p class="eyebrow">GO DEEPER</p>
-                    <h2>Explore the research</h2>
-                </div>
+            </details>
 
-                <p>Four parts of the project</p>
-            </div>
+        </div>
 
-            <div class="chart-grid research-grid">
 
-                <a href="{{ url_for('analysis') }}" class="metric-card dashboard-link-card">
-                    <span class="card-number">01</span>
-                    <h3>Data exploration</h3>
-                    <p>
-                        Explore behavioural and wellbeing variables through
-                        distributions, comparisons and visualisations.
-                    </p>
-                    <span class="card-link">Explore data <span aria-hidden="true">↗</span></span>
-                </a>
+        <div class="panel">
 
-                <a href="{{ url_for('statistics') }}" class="metric-card dashboard-link-card">
-                    <span class="card-number">02</span>
-                    <h3>Statistical analysis</h3>
-                    <p>
-                        Examine correlations, group comparisons, regression
-                        models and diagnostic checks.
-                    </p>
-                    <span class="card-link">View analysis <span aria-hidden="true">↗</span></span>
-                </a>
+            <h3>Limitations</h3>
 
-                <a href="{{ url_for('machine_learning') }}" class="metric-card dashboard-link-card">
-                    <span class="card-number">03</span>
-                    <h3>Machine learning</h3>
-                    <p>
-                        Compare baseline and predictive models, evaluate
-                        performance and inspect feature importance.
-                    </p>
-                    <span class="card-link">View models <span aria-hidden="true">↗</span></span>
-                </a>
+            <ul>
+                <li>One person's data, so no generalisation to others</li>
+                <li>Gaps in daily tracking</li>
+                <li>Self-reported productivity and deep-work scores</li>
+                <li>Observational data, so no causal conclusions</li>
+                <li>Deadlines and workload were not recorded</li>
+            </ul>
 
-                <a href="{{ url_for('about') }}" class="metric-card dashboard-link-card">
-                    <span class="card-number">04</span>
-                    <h3>About the project</h3>
-                    <p>
-                        Read about the research question, personal data collection,
-                        methodology and limitations.
-                    </p>
-                    <span class="card-link">Project details <span aria-hidden="true">↗</span></span>
-                </a>
+        </div>
 
-            </div>
-        </section>
+    </div>
 
-        <footer class="dashboard-footer">
-            <div>
-                <strong>HUMANOS INTELLIGENCE</strong>
-                <small>
-                    A personal investigation into behaviour, wellbeing
-                    and perceived academic productivity.
-                </small>
-            </div>
 
-            <span>PERSONAL PROJECT | DATA & STATISTICS</span>
-        </footer>
+    <p class="built">
+        Built with Python, Pandas, SciPy, Statsmodels,
+        Scikit-learn, Plotly and Flask.
+    </p>
 
-    </main>
+
+    <div class="panel takeaway">
+
+        <h3>What I took away</h3>
+
+        <p>
+            I enjoyed connecting computer science and statistics
+            to something I experience every day.
+        </p>
+
+        <p>
+            Data does not always tell the story you expect.
+            Sometimes the interesting part is not finding a strong
+            relationship, but understanding why it might exist,
+            what could influence it and what the data cannot tell you.
+        </p>
+
+    </div>
+
+
+    <footer class="site-footer">
+
+        <span>HumanOS Intelligence</span>
+
+        <span>
+            {{ 'Demo data' if mode == 'demo' else 'Personal data' }}
+        </span>
+
+    </footer>
+
+</section>
+
+</main>
+
+
+<script>
+(function () {
+
+    var reduce = window.matchMedia(
+        '(prefers-reduced-motion: reduce)'
+    ).matches;
+
+
+    // Productivity trend
+
+    var box = document.getElementById('signal');
+
+    var v = JSON.parse(
+        box.dataset.values || '[]'
+    );
+
+    if (v.length > 1) {
+
+        var W = 1000;
+        var H = 130;
+        var pad = 10;
+
+        var max = Math.max.apply(null, v);
+        var min = Math.min.apply(null, v);
+
+        var pts = v.map(function (y, i) {
+
+            return [
+                i / (v.length - 1) * W,
+                H - pad - (y - min) /
+                ((max - min) || 1) * (H - 2 * pad)
+            ];
+
+        });
+
+        var d = pts.map(function (p, i) {
+
+            return (i ? 'L' : 'M') +
+                p[0].toFixed(1) + ' ' +
+                p[1].toFixed(1);
+
+        }).join(' ');
+
+        var line = document.getElementById('sig-line');
+
+        line.setAttribute('d', d);
+
+        document.getElementById('sig-area').setAttribute(
+            'd',
+            d + ' L' + W + ' ' + H + ' L0 ' + H + ' Z'
+        );
+
+        var dot = document.getElementById('sig-dot');
+
+        dot.setAttribute('cx', pts[pts.length - 1][0]);
+        dot.setAttribute('cy', pts[pts.length - 1][1]);
+
+        document.getElementById('signal-note').textContent =
+            v.length + ' recorded days, latest score ' +
+            v[v.length - 1];
+
+        if (reduce) {
+
+            box.classList.add('ready');
+
+        } else {
+
+            var len = line.getTotalLength();
+
+            line.style.strokeDasharray = len;
+            line.style.strokeDashoffset = len;
+
+            dot.style.opacity = 0;
+
+            line.getBoundingClientRect();
+
+            line.style.transition =
+                'stroke-dashoffset 400ms cubic-bezier(0.23, 1, 0.32, 1)';
+
+            requestAnimationFrame(function () {
+
+                line.style.strokeDashoffset = 0;
+
+                box.classList.add('ready');
+
+                setTimeout(function () {
+                    dot.style.opacity = 1;
+                }, 350);
+
+            });
+
+        }
+
+    } else {
+
+        box.style.display = 'none';
+
+    }
+
+
+    // Reveal statistical table bars
+
+    var bars = new IntersectionObserver(function (es) {
+
+        es.forEach(function (e) {
+
+            if (e.isIntersecting) {
+
+                e.target.classList.add('in');
+                bars.unobserve(e.target);
+
+            }
+
+        });
+
+    }, { threshold: 0.3 });
+
+
+    document.querySelectorAll('[data-reveal]').forEach(function (n) {
+
+        if (reduce) {
+            n.classList.add('in');
+        } else {
+            bars.observe(n);
+        }
+
+    });
+
+
+    // Active navigation
+
+    var links = document.querySelectorAll('#nav a');
+
+    var map = {};
+
+    links.forEach(function (a) {
+
+        map[a.getAttribute('href').slice(1)] = a;
+
+    });
+
+
+    var spy = new IntersectionObserver(function (es) {
+
+        es.forEach(function (e) {
+
+            if (!e.isIntersecting || !map[e.target.id]) {
+                return;
+            }
+
+            links.forEach(function (a) {
+
+                a.classList.remove('active');
+                a.removeAttribute('aria-current');
+
+            });
+
+            map[e.target.id].classList.add('active');
+
+            map[e.target.id].setAttribute(
+                'aria-current',
+                'true'
+            );
+
+        });
+
+    }, {
+        rootMargin: '-35% 0px -60% 0px'
+    });
+
+
+    document.querySelectorAll('.page-section').forEach(function (s) {
+
+        spy.observe(s);
+
+    });
+
+
+    // Reading progress
+
+    var bar = document.getElementById('progress');
+
+    function progress() {
+
+        var s = document.documentElement;
+
+        bar.style.transform = 'scaleX(' +
+            (s.scrollTop /
+            ((s.scrollHeight - s.clientHeight) || 1)) +
+            ')';
+
+    }
+
+    addEventListener('scroll', progress, {
+        passive: true
+    });
+
+    progress();
+
+
+    // Chart theme
+
+    var scheme = window.matchMedia(
+        '(prefers-color-scheme: light)'
+    );
+
+    function themeCharts() {
+
+        if (!window.Plotly) {
+            return;
+        }
+
+        var light = scheme.matches;
+
+        var fg = light ? '#2d3644' : '#c5cdd9';
+        var hd = light ? '#121720' : '#f0f2f6';
+        var grid = light ? '#dde2ea' : '#232b38';
+
+        document.querySelectorAll('.js-plotly-plot').forEach(function (gd) {
+
+            Plotly.relayout(gd, {
+
+                'font.color': fg,
+                'title.font.color': hd,
+
+                'xaxis.gridcolor': grid,
+                'yaxis.gridcolor': grid,
+
+                'xaxis.zerolinecolor': grid,
+                'yaxis.zerolinecolor': grid,
+
+                'xaxis.linecolor': grid,
+                'yaxis.linecolor': grid
+
+            });
+
+        });
+
+    }
+
+    addEventListener('load', themeCharts);
+
+    if (scheme.addEventListener) {
+        scheme.addEventListener('change', themeCharts);
+    }
+
+})();
+</script>
+
 </body>
 </html>

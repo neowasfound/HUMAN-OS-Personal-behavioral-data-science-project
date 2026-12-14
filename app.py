@@ -1,5 +1,5 @@
 
-from flask import Flask, render_template, request
+from flask import Flask, render_template, request, redirect, url_for
 import pandas as pd
 import plotly.express as px
 import plotly.io as pio
@@ -7,474 +7,1027 @@ import os
 
 app = Flask(__name__)
 
-# =========================================================
-# 1. PROJECT PATHS
-# =========================================================
-
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
-PERSONAL_DATA_PATH = os.path.join(BASE_DIR, "data", "processed", "humanos_cleaned.csv")
-DEMO_DATA_PATH = os.path.join(BASE_DIR, "demo_data", "humanos_demo.csv")
-TABLES_PATH = os.path.join(BASE_DIR, "tables")
+PERSONAL = os.path.join(
+    BASE_DIR, "data", "processed", "humanos_cleaned.csv"
+)
+
+DEMO = os.path.join(
+    BASE_DIR, "demo_data", "humanos_demo.csv"
+)
+
+TABLES = os.path.join(BASE_DIR, "tables")
 
 
-# =========================================================
-# 2. LOAD DATA
-# =========================================================
+# --------------------------------------------------
+# DATA LOADING
+# --------------------------------------------------
 
-if os.path.exists(PERSONAL_DATA_PATH):
-    DATA_PATH = PERSONAL_DATA_PATH
-    DATA_MODE = "personal"
-elif os.path.exists(DEMO_DATA_PATH):
-    DATA_PATH = DEMO_DATA_PATH
-    DATA_MODE = "demo"
+if os.path.exists(PERSONAL):
+    DATA_PATH, DATA_MODE = PERSONAL, "personal"
+elif os.path.exists(DEMO):
+    DATA_PATH, DATA_MODE = DEMO, "demo"
 else:
-    raise FileNotFoundError("No personal or synthetic demo dataset was found.")
+    raise FileNotFoundError(
+        "No dataset found (personal or demo)."
+    )
 
 df = pd.read_csv(DATA_PATH)
 
-df["date"] = pd.to_datetime(df["date"], errors="coerce")
+if "date" not in df.columns:
+    raise ValueError("Dataset must contain a date column.")
 
-df = df.dropna(subset=["date"])
-df = df.sort_values("date").reset_index(drop=True)
+df["date"] = pd.to_datetime(
+    df["date"],
+    errors="coerce"
+)
 
+df = (
+    df.dropna(subset=["date"])
+    .sort_values("date")
+    .reset_index(drop=True)
+)
 
-@app.context_processor
-def inject_data_mode():
-    return {"data_mode": DATA_MODE}
-
-
-# =========================================================
-# 3. HELPER FUNCTIONS
-# =========================================================
-
-def average(column):
-
-    if column in df.columns:
-
-        values = pd.to_numeric(
-            df[column],
-            errors="coerce"
-        ).dropna()
-
-        if not values.empty:
-            return round(values.mean(), 2)
-
-    return None
-
-def load_ml_results(filename):
-
-    path = os.path.join(TABLES_PATH, filename)
-
-    if os.path.exists(path):
-        return pd.read_csv(path)
-
-    return None
+if df.empty:
+    raise ValueError("Dataset contains no valid dates.")
 
 
-def chart_html(fig):
-
-    return pio.to_html(
-        fig,
-        full_html=False,
-        include_plotlyjs="cdn"
-    )
+# Okabe-Ito colours
+PROD = "#D55E00"
+STRESS = "#0072B2"
+MOOD = "#009E73"
+GREY = "#7a8494"
 
 
-# =========================================================
-# 4. DASHBOARD INSIGHTS
-# =========================================================
+# --------------------------------------------------
+# GENERAL HELPERS
+# --------------------------------------------------
 
-def get_dashboard_insights():
+def numeric(data, col):
+    """Return a numeric version of a column."""
+    if col not in data.columns:
+        return pd.Series(dtype="float64")
 
-    # PRODUCTIVITY RECORDS
-
-    productivity_data = df[["date", "productivity"]].copy()
-
-    productivity_data["productivity"] = pd.to_numeric(
-        productivity_data["productivity"],
+    return pd.to_numeric(
+        data[col],
         errors="coerce"
     )
 
-    productivity_data = productivity_data.dropna(
+
+def average(col):
+    """Calculate a column average without replacing missing values."""
+    values = numeric(df, col).dropna()
+
+    if values.empty:
+        return None
+
+    return round(values.mean(), 2)
+
+
+def load_csv(name):
+    """Load a supporting results CSV if it exists."""
+    path = os.path.join(TABLES, name)
+
+    if not os.path.exists(path):
+        return None
+
+    try:
+        return pd.read_csv(path)
+    except (OSError, pd.errors.ParserError):
+        return None
+
+
+def html(fig):
+    """Convert a Plotly figure into HTML."""
+    return pio.to_html(
+        fig,
+        full_html=False,
+        include_plotlyjs=False,
+        config={
+            "responsive": True,
+            "displaylogo": False
+        }
+    )
+
+
+# --------------------------------------------------
+# CHART STYLING
+# --------------------------------------------------
+
+def style(fig, x=None, y=None, zero=False):
+
+    fig.update_layout(
+        template="plotly_dark",
+
+        paper_bgcolor="rgba(0,0,0,0)",
+        plot_bgcolor="rgba(0,0,0,0)",
+
+        font=dict(
+            color="#c0c5ba",
+            size=12,
+            family="IBM Plex Sans, Segoe UI, Arial, sans-serif"
+        ),
+
+        margin=dict(
+            l=55,
+            r=30,
+            t=55,
+            b=50
+        ),
+
+        title=dict(
+            x=0,
+            xref="paper",
+            font=dict(
+                size=15,
+                color="#e9e9df"
+            )
+        ),
+
+        legend=dict(
+            orientation="h",
+            x=0,
+            y=1.12,
+            title=None,
+            font=dict(size=11)
+        ),
+
+        xaxis_title=x,
+        yaxis_title=y,
+
+        hoverlabel=dict(
+            bgcolor="#202720",
+            bordercolor="#414b40",
+            font=dict(
+                color="#e9e9df",
+                size=12
+            )
+        ),
+
+        hovermode="closest",
+        bargap=0.3
+    )
+
+    fig.update_xaxes(
+        showgrid=False,
+        showline=True,
+        linecolor="#303a31",
+        ticks="outside",
+        tickcolor="#303a31",
+        zeroline=False
+    )
+
+    fig.update_yaxes(
+        showgrid=True,
+        gridcolor="#293129",
+        gridwidth=1,
+        showline=False,
+        zeroline=False
+    )
+
+    if zero:
+        fig.update_yaxes(rangemode="tozero")
+
+    return fig
+
+
+def direct_labels(fig):
+    """Label each line at its last available point."""
+
+    notes = []
+
+    for trace in fig.data:
+
+        if not trace.name or trace.x is None or trace.y is None:
+            continue
+
+        points = [
+            (x, y)
+            for x, y in zip(trace.x, trace.y)
+            if pd.notna(y)
+        ]
+
+        if not points:
+            continue
+
+        colour = getattr(trace.line, "color", None)
+
+        if not colour:
+            continue
+
+        notes.append(
+            dict(
+                x=points[-1][0],
+                y=points[-1][1],
+                xref="x",
+                yref="y",
+                text=trace.name,
+                showarrow=False,
+                xanchor="left",
+                xshift=8,
+                font=dict(
+                    color=colour,
+                    size=13
+                )
+            )
+        )
+
+    existing = list(fig.layout.annotations or [])
+
+    fig.update_layout(
+        showlegend=False,
+        annotations=existing + notes,
+        margin=dict(
+            l=48,
+            r=96,
+            t=52,
+            b=44
+        )
+    )
+
+    return fig
+
+
+# --------------------------------------------------
+# MINI CHARTS
+# --------------------------------------------------
+
+def mini(col, w=96, h=24, pad=3):
+    """Generate points for an inline sparkline."""
+
+    values = numeric(df, col).dropna().tolist()
+
+    if len(values) < 2:
+        return None
+
+    low = min(values)
+    high = max(values)
+
+    points = [
+        (
+            i / (len(values) - 1) * w,
+            h - pad - (
+                (value - low) / ((high - low) or 1)
+            ) * (h - 2 * pad)
+        )
+        for i, value in enumerate(values)
+    ]
+
+    return dict(
+        points=" ".join(
+            "%.1f,%.1f" % point
+            for point in points
+        ),
+        cx=round(points[-1][0], 1),
+        cy=round(points[-1][1], 1)
+    )
+
+
+# --------------------------------------------------
+# STATISTICAL INSIGHTS
+# --------------------------------------------------
+
+def insights():
+
+    data = df.copy()
+
+    data["productivity"] = numeric(
+        data, "productivity"
+    )
+
+    data = data.dropna(
         subset=["productivity"]
     )
 
-    if not productivity_data.empty:
+    out = dict(
+        hi=None,
+        hi_date="Unavailable",
+        lo=None,
+        lo_date="Unavailable"
+    )
 
-        highest_record = productivity_data.loc[
-            productivity_data["productivity"].idxmax()
+    if not data.empty:
+
+        high = data.loc[
+            data["productivity"].idxmax()
         ]
 
-        lowest_record = productivity_data.loc[
-            productivity_data["productivity"].idxmin()
+        low = data.loc[
+            data["productivity"].idxmin()
         ]
 
-        highest_productivity = highest_record["productivity"]
-
-        highest_productivity_date = (
-            highest_record["date"].strftime("%d %b %Y")
+        out.update(
+            hi=high["productivity"],
+            hi_date=high["date"].strftime("%d %b %Y"),
+            lo=low["productivity"],
+            lo_date=low["date"].strftime("%d %b %Y")
         )
 
-        lowest_productivity = lowest_record["productivity"]
-
-        lowest_productivity_date = (
-            lowest_record["date"].strftime("%d %b %Y")
-        )
-
-    else:
-
-        highest_productivity = None
-        highest_productivity_date = "Unavailable"
-
-        lowest_productivity = None
-        lowest_productivity_date = "Unavailable"
-
-
-    # STRONGEST SPEARMAN ASSOCIATION
-
-    candidate_variables = {
+    labels = {
         "stress_level": "Stress",
-        "social_contact_num": "Social Contact",
+        "social_contact_num": "Social contact",
         "mood": "Mood",
         "energy": "Energy",
         "sleep_hours": "Sleep",
         "exercise_yn": "Exercise",
-        "meals_quality_num": "Meal Quality"
+        "meals_quality_num": "Meal quality"
     }
 
-    associations = []
+    found = []
 
-    for column, label in candidate_variables.items():
+    for col, label in labels.items():
 
-        if column not in df.columns:
+        if col not in df.columns:
             continue
 
-        paired_data = pd.DataFrame({
-            "productivity": pd.to_numeric(
-                df["productivity"],
-                errors="coerce"
-            ),
-            "predictor": pd.to_numeric(
-                df[column],
-                errors="coerce"
-            )
+        pair = pd.DataFrame({
+            "x": numeric(df, col),
+            "y": numeric(df, "productivity")
         }).dropna()
 
-        if len(paired_data) < 3:
+        if len(pair) < 3:
             continue
 
-        correlation = paired_data["productivity"].corr(
-            paired_data["predictor"],
+        correlation = pair["x"].corr(
+            pair["y"],
             method="spearman"
         )
 
-        if pd.notna(correlation):
+        if pd.isna(correlation):
+            continue
 
-            associations.append({
-                "label": label,
-                "rho": round(correlation, 3),
-                "n": len(paired_data),
-                "direction": (
-                    "Positive"
-                    if correlation > 0
-                    else "Negative"
-                    if correlation < 0
-                    else "No association"
+        found.append(
+            dict(
+                label=label,
+                rho=round(correlation, 3),
+                n=len(pair),
+                direction=(
+                    "Positive" if correlation > 0
+                    else "Negative" if correlation < 0
+                    else "None"
                 )
-            })
-
-    if associations:
-
-        strongest_association = max(
-            associations,
-            key=lambda item: abs(item["rho"])
+            )
         )
 
-    else:
-
-        strongest_association = {
-            "label": "Unavailable",
-            "rho": 0,
-            "n": 0,
-            "direction": "Unavailable"
-        }
-
-
-    return {
-        "highest_productivity": highest_productivity,
-        "highest_productivity_date": highest_productivity_date,
-        "lowest_productivity": lowest_productivity,
-        "lowest_productivity_date": lowest_productivity_date,
-        "strongest_association": strongest_association
-    }
-
-
-# =========================================================
-# 5. DASHBOARD
-# =========================================================
-
-@app.route("/")
-def index():
-
-    insights = get_dashboard_insights()
-
-    return render_template(
-        "index.html",
-        observations=len(df),
-        avg_productivity=average("productivity"),
-        avg_stress=average("stress_level"),
-        avg_deep_work=average("deep_work"),
-        **insights
-    )
-
-
-# =========================================================
-# 6. DATA EXPLORATION
-# =========================================================
-
-@app.route("/analysis")
-def analysis():
-
-    filtered_df = df.copy()
-
-    start_date = request.args.get("start_date")
-    end_date = request.args.get("end_date")
-
-    if start_date:
-        filtered_df = filtered_df[
-            filtered_df["date"] >= pd.to_datetime(start_date)
-        ]
-
-    if end_date:
-        filtered_df = filtered_df[
-            filtered_df["date"] <= pd.to_datetime(end_date)
-        ]
-
-    # PRODUCTIVITY OVER TIME
-
-    productivity_chart = px.line(
-        filtered_df,
-        x="date",
-        y="productivity",
-        title="Productivity Over Time",
-        markers=True
-    )
-
-    productivity_chart.update_layout(
-        template="plotly_dark",
-        xaxis_title="Date",
-        yaxis_title="Productivity"
-    )
-
-    # STRESS OVER TIME
-
-    stress_chart = px.line(
-        filtered_df,
-        x="date",
-        y="stress_level",
-        title="Stress Over Time",
-        markers=True
-    )
-
-    stress_chart.update_layout(
-        template="plotly_dark",
-        xaxis_title="Date",
-        yaxis_title="Stress Level"
-    )
-
-    # MOOD AND ENERGY
-
-    mood_energy = filtered_df.melt(
-        id_vars=["date"],
-        value_vars=["mood", "energy"],
-        var_name="Variable",
-        value_name="Score"
-    )
-
-    mood_energy_chart = px.line(
-        mood_energy,
-        x="date",
-        y="Score",
-        color="Variable",
-        title="Mood and Energy Over Time",
-        markers=True
-    )
-
-    mood_energy_chart.update_layout(
-        template="plotly_dark",
-        xaxis_title="Date",
-        yaxis_title="Score"
-    )
-
-    # STRESS VS PRODUCTIVITY
-
-    stress_productivity_chart = px.scatter(
-        filtered_df,
-        x="stress_level",
-        y="productivity",
-        title="Stress vs Productivity",
-        trendline="ols"
-    )
-
-    stress_productivity_chart.update_layout(
-        template="plotly_dark",
-        xaxis_title="Stress Level",
-        yaxis_title="Productivity"
-    )
-
-    return render_template(
-        "analysis.html",
-        observations=len(filtered_df),
-        start_date=start_date,
-        end_date=end_date,
-        productivity_chart=chart_html(productivity_chart),
-        stress_chart=chart_html(stress_chart),
-        mood_energy_chart=chart_html(mood_energy_chart),
-        stress_productivity_chart=chart_html(
-            stress_productivity_chart
+    out["top"] = (
+        max(found, key=lambda item: abs(item["rho"]))
+        if found
+        else dict(
+            label="Unavailable",
+            rho=0,
+            n=0,
+            direction="Unavailable"
         )
     )
 
-
-# =========================================================
-# 7. STATISTICAL ANALYSIS
-# =========================================================
-
-@app.route("/statistics")
-def statistics():
-
-    return render_template("statistics.html")
+    return out
 
 
-# =========================================================
-# 8. MACHINE LEARNING
-# =========================================================
+# --------------------------------------------------
+# EXPLORATORY CHARTS
+# --------------------------------------------------
 
-@app.route("/machine-learning")
-def machine_learning():
+def exploration(data):
 
-    comparison = load_ml_results(
+    charts = []
+
+    f = data.copy()
+
+    # Convert relevant columns safely.
+    for col in [
+        "productivity",
+        "stress_level",
+        "mood",
+        "energy"
+    ]:
+        if col in f.columns:
+            f[col] = numeric(f, col)
+
+    # 1. Productivity over time
+
+    if {"date", "productivity"}.issubset(f.columns):
+
+        prod_data = f.dropna(
+            subset=["productivity"]
+        )
+
+        if not prod_data.empty:
+
+            prod = px.line(
+                prod_data,
+                x="date",
+                y="productivity",
+                title="Productivity over time",
+                color_discrete_sequence=[PROD]
+            )
+
+            best = prod_data.loc[
+                prod_data["productivity"].idxmax()
+            ]
+
+            prod.add_annotation(
+                x=best["date"],
+                y=best["productivity"],
+                text="Best day: %g" % best["productivity"],
+                showarrow=False,
+                yshift=14,
+                font=dict(size=13)
+            )
+
+            style(
+                prod,
+                None,
+                "Productivity (0 to 5)",
+                zero=True
+            ).update_layout(
+                hovermode="x unified",
+                showlegend=False
+            )
+
+            charts.append(prod)
+
+    # 2. Stress over time
+
+    if {"date", "stress_level"}.issubset(f.columns):
+
+        stress_data = f.dropna(
+            subset=["stress_level"]
+        )
+
+        if not stress_data.empty:
+
+            stress = px.line(
+                stress_data,
+                x="date",
+                y="stress_level",
+                title="Stress over time",
+                color_discrete_sequence=[STRESS]
+            )
+
+            style(
+                stress,
+                None,
+                "Stress (0 to 5)",
+                zero=True
+            ).update_layout(
+                hovermode="x unified",
+                showlegend=False
+            )
+
+            charts.append(stress)
+
+    # 3. Mood and energy over time
+
+    if {"date", "mood", "energy"}.issubset(f.columns):
+
+        mood_data = f[
+            ["date", "mood", "energy"]
+        ].melt(
+            id_vars=["date"],
+            value_vars=["mood", "energy"],
+            var_name="Variable",
+            value_name="Score"
+        )
+
+        mood_data["Variable"] = (
+            mood_data["Variable"].str.capitalize()
+        )
+
+        mood_data = mood_data.dropna(
+            subset=["Score"]
+        )
+
+        if not mood_data.empty:
+
+            mood = px.line(
+                mood_data,
+                x="date",
+                y="Score",
+                color="Variable",
+                line_dash="Variable",
+                line_dash_sequence=["solid", "dot"],
+                color_discrete_map={
+                    "Mood": MOOD,
+                    "Energy": GREY
+                },
+                title="Mood and energy over time"
+            )
+
+            style(
+                mood,
+                None,
+                "Score",
+                zero=True
+            ).update_layout(
+                hovermode="x unified"
+            )
+
+            charts.append(
+                direct_labels(mood)
+            )
+
+    # 4. Stress against productivity
+
+    if {"stress_level", "productivity"}.issubset(f.columns):
+
+        scatter_data = f.dropna(
+            subset=[
+                "stress_level",
+                "productivity"
+            ]
+        )
+
+        if not scatter_data.empty:
+
+            try:
+                scatter = px.scatter(
+                    scatter_data,
+                    x="stress_level",
+                    y="productivity",
+                    trendline="ols",
+                    opacity=0.5,
+                    title="Stress against productivity",
+                    color_discrete_sequence=[PROD],
+                    trendline_color_override=GREY
+                )
+
+            except (ImportError, ValueError):
+                scatter = px.scatter(
+                    scatter_data,
+                    x="stress_level",
+                    y="productivity",
+                    opacity=0.5,
+                    title="Stress against productivity",
+                    color_discrete_sequence=[PROD]
+                )
+
+            scatter.update_traces(
+                marker=dict(size=9),
+                selector=dict(mode="markers")
+            )
+
+            style(
+                scatter,
+                "Stress level",
+                "Productivity",
+                zero=True
+            ).update_layout(
+                showlegend=False
+            )
+
+            charts.append(scatter)
+
+    return [
+        html(chart)
+        for chart in charts
+    ]
+
+
+# --------------------------------------------------
+# MACHINE LEARNING
+# --------------------------------------------------
+
+def ml_section():
+
+    comparison = load_csv(
         "25_ml_model_comparison.csv"
     )
 
-    importance = load_ml_results(
+    importance = load_csv(
         "25_ml_feature_importance.csv"
     )
 
-    folds = load_ml_results(
+    folds = load_csv(
         "25_ml_fold_results.csv"
     )
 
-    results_available = (
-        comparison is not None
-        and importance is not None
-        and folds is not None
-        and not comparison.empty
-        and not importance.empty
-        and not folds.empty
-    )
-
-    if not results_available:
-
-        return render_template(
-            "machine_learning.html",
-            results_available=False
+    if any(
+        table is None or table.empty
+        for table in (
+            comparison,
+            importance,
+            folds
         )
+    ):
+        return dict(ml_ok=False)
 
-    # MODEL COMPARISON
+    model_col = (
+        "Model"
+        if "Model" in comparison.columns
+        else "model"
+    )
 
-    comparison_chart = px.bar(
+    required_comparison = {
+        model_col,
+        "MAE",
+        "RMSE"
+    }
+
+    required_importance = {
+        "Feature",
+        "Importance"
+    }
+
+    required_folds = {
+        "Fold",
+        "R2",
+        "Model"
+    }
+
+    if not required_comparison.issubset(comparison.columns):
+        return dict(ml_ok=False)
+
+    if not required_importance.issubset(importance.columns):
+        return dict(ml_ok=False)
+
+    if not required_folds.issubset(folds.columns):
+        return dict(ml_ok=False)
+
+    comparison = comparison.copy()
+    importance = importance.copy()
+    folds = folds.copy()
+
+    comparison["MAE"] = pd.to_numeric(
+        comparison["MAE"],
+        errors="coerce"
+    )
+
+    comparison["RMSE"] = pd.to_numeric(
+        comparison["RMSE"],
+        errors="coerce"
+    )
+
+    comparison = comparison.dropna(
+        subset=["MAE", "RMSE"]
+    )
+
+    if comparison.empty:
+        return dict(ml_ok=False)
+
+    # 1. Prediction error
+
+    f1 = px.bar(
         comparison,
-        x="Model",
-        y=["MAE", "RMSE"],
+        x=["MAE", "RMSE"],
+        y=model_col,
+        orientation="h",
         barmode="group",
-        title="Model Prediction Error Comparison"
+        text_auto=".2f",
+        title="Prediction error",
+        color_discrete_sequence=[
+            STRESS,
+            GREY
+        ],
+        labels={
+            "value": "Error (score points)",
+            "variable": "Metric",
+            model_col: "Model"
+        }
     )
 
-    comparison_chart.update_layout(
-        template="plotly_dark",
-        xaxis_title="Model",
-        yaxis_title="Error"
+    style(
+        f1,
+        "Error (score points)",
+        None
     )
 
-    # CROSS-VALIDATION PERFORMANCE
+    f1.update_layout(
+        legend=dict(
+            orientation="h",
+            x=0,
+            y=1.13,
+            title=None
+        ),
+        margin=dict(
+            l=145,
+            r=45,
+            t=65,
+            b=45
+        ),
+        bargap=0.4,
+        bargroupgap=0.12
+    )
 
-    fold_chart = px.line(
+    f1.update_traces(
+        textposition="outside",
+        cliponaxis=False
+    )
+
+    # 2. Performance across validation folds
+
+    folds["Fold"] = pd.to_numeric(
+        folds["Fold"],
+        errors="coerce"
+    )
+
+    folds["R2"] = pd.to_numeric(
+        folds["R2"],
+        errors="coerce"
+    )
+
+    folds = folds.dropna(
+        subset=["Fold", "R2", "Model"]
+    ).sort_values("Fold")
+
+    if folds.empty:
+        return dict(ml_ok=False)
+
+    f2 = px.line(
         folds,
         x="Fold",
         y="R2",
         color="Model",
         markers=True,
-        title="R² Across Validation Folds"
+        title="Performance across validation folds",
+        color_discrete_sequence=[
+            PROD,
+            STRESS,
+            MOOD
+        ],
+        labels={
+            "Fold": "Validation fold",
+            "R2": "R²",
+            "Model": "Model"
+        }
     )
 
-    fold_chart.add_hline(
+    f2.add_hline(
         y=0,
         line_dash="dash",
-        annotation_text="R² = 0"
+        line_color=GREY,
+        annotation_text="Zero baseline",
+        annotation_position="top left"
     )
 
-    fold_chart.update_layout(
-        template="plotly_dark",
-        xaxis_title="Validation Fold",
-        yaxis_title="R²"
+    style(
+        f2,
+        "Validation fold",
+        "R²"
     )
 
-    # FEATURE IMPORTANCE
+    f2.update_xaxes(
+        dtick=1,
+        range=[
+            max(0, folds["Fold"].min() - 0.25),
+            folds["Fold"].max() + 0.25
+        ]
+    )
 
-    importance_chart = px.bar(
-        importance.sort_values(
-            "Importance",
-            ascending=True
-        ),
+    f2.update_layout(
+        hovermode="x unified",
+        margin=dict(
+            l=55,
+            r=25,
+            t=65,
+            b=50
+        )
+    )
+
+    f2.update_traces(
+        marker=dict(size=7),
+        line=dict(width=2)
+    )
+
+    # 3. Feature importance
+
+    importance["Importance"] = pd.to_numeric(
+        importance["Importance"],
+        errors="coerce"
+    )
+
+    importance = importance.dropna(
+        subset=["Importance", "Feature"]
+    )
+
+    if importance.empty:
+        return dict(ml_ok=False)
+
+    importance["Feature"] = (
+        importance["Feature"]
+        .astype(str)
+        .str.replace("_", " ", regex=False)
+        .str.title()
+    )
+
+    importance = importance.sort_values(
+        "Importance",
+        ascending=True
+    )
+
+    f3 = px.bar(
+        importance,
         x="Importance",
         y="Feature",
         orientation="h",
-        title="Random Forest Feature Importance"
+        text_auto=".3f",
+        title="What influenced the random forest",
+        color_discrete_sequence=[STRESS],
+        labels={
+            "Importance": "Importance",
+            "Feature": ""
+        }
     )
 
-    importance_chart.update_layout(
-        template="plotly_dark",
-        xaxis_title="Importance",
-        yaxis_title="Feature"
+    style(
+        f3,
+        "Feature importance",
+        None
     )
 
-    # BEST MODEL
+    f3.update_layout(
+        showlegend=False,
+        margin=dict(
+            l=125,
+            r=55,
+            t=55,
+            b=45
+        )
+    )
 
-    best_model = comparison.loc[
+    f3.update_traces(
+        textposition="outside",
+        cliponaxis=False
+    )
+
+    # Model comparison results
+
+    best = comparison.loc[
         comparison["MAE"].idxmin()
-    ].to_dict()
+    ]
 
-    results = comparison.to_dict(
-        orient="records"
+    rows = []
+
+    for _, row in comparison.iterrows():
+
+        rows.append(
+            dict(
+                name=row[model_col],
+                MAE=row["MAE"],
+                RMSE=row["RMSE"],
+                R2=row.get("R2")
+            )
+        )
+
+    return dict(
+        ml_ok=True,
+        ml_rows=rows,
+        best_name=best[model_col],
+        best_mae=best["MAE"],
+        ml_charts=[
+            html(f1),
+            html(f2),
+            html(f3)
+        ]
     )
+
+
+# --------------------------------------------------
+# MAIN DASHBOARD
+# --------------------------------------------------
+
+@app.route("/")
+def index():
+
+    filtered = df.copy()
+
+    start = request.args.get("start_date")
+    end = request.args.get("end_date")
+
+    # Validate date inputs.
+
+    start_date = pd.to_datetime(
+        start,
+        errors="coerce"
+    ) if start else None
+
+    end_date = pd.to_datetime(
+        end,
+        errors="coerce"
+    ) if end else None
+
+    if start_date is not None and pd.notna(start_date):
+        filtered = filtered[
+            filtered["date"] >= start_date
+        ]
+    else:
+        start = None
+
+    if end_date is not None and pd.notna(end_date):
+        filtered = filtered[
+            filtered["date"] <= end_date
+        ]
+    else:
+        end = None
+
+    # Date presets.
+
+    last = df["date"].max()
+
+    presets = [
+        dict(
+            label="All days",
+            url=url_for(
+                "index",
+                _anchor="exploration"
+            ),
+            active=not (start or end)
+        )
+    ]
+
+    for label, days in (
+        ("Last 30 days", 30),
+        ("Last 90 days", 90)
+    ):
+
+        date_from = (
+            last - pd.Timedelta(days=days)
+        ).strftime("%Y-%m-%d")
+
+        presets.append(
+            dict(
+                label=label,
+                url=url_for(
+                    "index",
+                    start_date=date_from,
+                    _anchor="exploration"
+                ),
+                active=(
+                    start == date_from
+                    and not end
+                )
+            )
+        )
+
+    # Overall research insights use the full dataset.
+    # The date filter applies to exploration charts.
+
+    ins = insights()
 
     return render_template(
-        "machine_learning.html",
-        results_available=True,
-        results=results,
-        best_model=best_model,
-        comparison_chart=chart_html(comparison_chart),
-        fold_chart=chart_html(fold_chart),
-        importance_chart=chart_html(importance_chart)
+        "index.html",
+
+        mode=DATA_MODE,
+
+        n=len(df),
+        n_filtered=len(filtered),
+
+        start_date=start,
+        end_date=end,
+
+        presets=presets,
+
+        spark=(
+            numeric(df, "productivity")
+            .dropna()
+            .round(2)
+            .tolist()
+        ),
+
+        minis=dict(
+            prod=mini("productivity"),
+            deep=mini("deep_work"),
+            stress=mini("stress_level")
+        ),
+
+        avg_prod=average("productivity"),
+        avg_deep=average("deep_work"),
+        avg_stress=average("stress_level"),
+
+        charts=(
+            exploration(filtered)
+            if not filtered.empty
+            else []
+        ),
+
+        **ins,
+        **ml_section()
     )
 
 
-# =========================================================
-# 9. ABOUT
-# =========================================================
+# --------------------------------------------------
+# LEGACY ROUTES
+# --------------------------------------------------
 
-@app.route("/about")
-def about():
+for route, anchor in (
+    ("/analysis", "exploration"),
+    ("/statistics", "statistics"),
+    ("/machine-learning", "machine-learning"),
+    ("/about", "about")
+):
 
-    return render_template("about.html")
+    app.add_url_rule(
+        route,
+        anchor,
+        lambda a=anchor: redirect(
+            url_for("index") + "#" + a
+        )
+    )
 
 
-# =========================================================
-# 10. RUN APPLICATION
-# =========================================================
+# --------------------------------------------------
+# RUN APPLICATION
+# --------------------------------------------------
 
 if __name__ == "__main__":
-
     app.run(debug=True)

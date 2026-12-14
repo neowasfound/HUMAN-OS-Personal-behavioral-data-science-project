@@ -1,4 +1,3 @@
-
 import pandas as pd
 import os
 
@@ -19,15 +18,16 @@ from sklearn.metrics import r2_score
 print("=" * 70)
 print("HUMANOS INTELLIGENCE")
 print("25 - PRODUCTIVITY MACHINE LEARNING")
+print("SYNTHETIC DEMO DATA")
 print("=" * 70)
 
 
 # ---------------------------------------------------------
-# 1. LOAD DATA
+# 1. LOAD SYNTHETIC DEMO DATA
 # ---------------------------------------------------------
 
 df = pd.read_csv(
-    "data/processed/humanos_cleaned.csv",
+    "demo_data/humanos_demo.csv",
     na_values=["<NA>", "nan", "NaN", ""]
 )
 
@@ -35,6 +35,8 @@ df["date"] = pd.to_datetime(
     df["date"],
     errors="coerce"
 )
+
+df = df.dropna(subset=["date"])
 
 df = df.sort_values("date").reset_index(drop=True)
 
@@ -108,6 +110,12 @@ models = {
 # ---------------------------------------------------------
 # 4. TIME-AWARE VALIDATION
 # ---------------------------------------------------------
+
+if len(data) < 6:
+    raise ValueError(
+        "At least 6 observations are required for 5-fold "
+        "time-series validation."
+    )
 
 splitter = TimeSeriesSplit(n_splits=5)
 

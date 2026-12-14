@@ -1,7 +1,13 @@
 
 data/
+
 *.csv
+!demo_data/
 !demo_data/humanos_demo.csv
+!tables/
+!tables/25_ml_model_comparison.csv
+!tables/25_ml_fold_results.csv
+!tables/25_ml_feature_importance.csv
 *.xlsx
 *.xls
 
