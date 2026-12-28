@@ -136,7 +136,7 @@ A few important distinctions:
 - Demo dashboard outputs must not be interpreted as findings from the original research.
 - The original dataset remains separate from the public repository.
 
-The application automatically checks for a local personal dataset first. If one is unavailable, it loads the synthetic demonstration dataset.
+The application defaults to the synthetic demonstration dataset, even if a local personal file exists. For local, private use only, set `HUMANOS_DATA_MODE=personal` and place the file at `data/processed/humanos_cleaned.csv`. The app fails to start if that file is missing. Never enable personal mode on a public deployment. Bundled model results are synthetic and are hidden in personal mode.
 
 ---
 
@@ -179,6 +179,8 @@ py -m pip install -r requirements.txt
 ```bash
 py app.py
 ```
+
+To opt into personal data locally in PowerShell, set `$env:HUMANOS_DATA_MODE = 'personal'` before starting the app. Remove the variable to return to the demo.
 
 ### 6. Open the dashboard
 
