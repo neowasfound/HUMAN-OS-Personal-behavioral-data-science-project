@@ -1,5 +1,8 @@
 
-from flask import Flask, render_template, request, redirect, url_for
+from flask import Flask, abort, render_template, request, redirect, url_for
+from datetime import date
+
+from data_source import load_dataset
 import pandas as pd
 import plotly.express as px
 import plotly.io as pio
@@ -24,33 +27,9 @@ TABLES = os.path.join(BASE_DIR, "tables")
 # DATA LOADING
 # --------------------------------------------------
 
-if os.path.exists(PERSONAL):
-    DATA_PATH, DATA_MODE = PERSONAL, "personal"
-elif os.path.exists(DEMO):
-    DATA_PATH, DATA_MODE = DEMO, "demo"
-else:
-    raise FileNotFoundError(
-        "No dataset found (personal or demo)."
-    )
-
-df = pd.read_csv(DATA_PATH)
-
-if "date" not in df.columns:
-    raise ValueError("Dataset must contain a date column.")
-
-df["date"] = pd.to_datetime(
-    df["date"],
-    errors="coerce"
+df, DATA_MODE = load_dataset(
+    PERSONAL, DEMO, os.environ.get("HUMANOS_DATA_MODE", "demo")
 )
-
-df = (
-    df.dropna(subset=["date"])
-    .sort_values("date")
-    .reset_index(drop=True)
-)
-
-if df.empty:
-    raise ValueError("Dataset contains no valid dates.")
 
 
 # Okabe-Ito colours
@@ -590,6 +569,10 @@ def exploration(data):
 
 def ml_section():
 
+    # Bundled model results come from the synthetic dataset.
+    if DATA_MODE != "demo":
+        return dict(ml_ok=False)
+
     comparison = load_csv(
         "25_ml_model_comparison.csv"
     )
@@ -865,7 +848,7 @@ def ml_section():
                 name=row[model_col],
                 MAE=row["MAE"],
                 RMSE=row["RMSE"],
-                R2=row.get("R2")
+                R2=(float(row["R2"]) if "R2" in row and pd.notna(row["R2"]) else None)
             )
         )
 
@@ -894,31 +877,26 @@ def index():
     start = request.args.get("start_date")
     end = request.args.get("end_date")
 
-    # Validate date inputs.
+    # Accept only calendar dates, and reject reversed ranges explicitly.
+    def parse_date(value):
+        if not value:
+            return None
+        try:
+            parsed = date.fromisoformat(value)
+        except ValueError:
+            abort(400, description="Dates must use YYYY-MM-DD.")
+        if parsed.isoformat() != value:
+            abort(400, description="Dates must use YYYY-MM-DD.")
+        return pd.Timestamp(parsed)
 
-    start_date = pd.to_datetime(
-        start,
-        errors="coerce"
-    ) if start else None
-
-    end_date = pd.to_datetime(
-        end,
-        errors="coerce"
-    ) if end else None
-
-    if start_date is not None and pd.notna(start_date):
-        filtered = filtered[
-            filtered["date"] >= start_date
-        ]
-    else:
-        start = None
-
-    if end_date is not None and pd.notna(end_date):
-        filtered = filtered[
-            filtered["date"] <= end_date
-        ]
-    else:
-        end = None
+    start_date = parse_date(start)
+    end_date = parse_date(end)
+    if start_date is not None and end_date is not None and start_date > end_date:
+        abort(400, description="Start date must be on or before end date.")
+    if start_date is not None:
+        filtered = filtered[filtered["date"] >= start_date]
+    if end_date is not None:
+        filtered = filtered[filtered["date"] <= end_date]
 
     # Date presets.
 
@@ -1030,4 +1008,4 @@ for route, anchor in (
 # --------------------------------------------------
 
 if __name__ == "__main__":
-    app.run(debug=True)
+    app.run(debug=False)
