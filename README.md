@@ -265,3 +265,5 @@ HumanOS Intelligence is essentially my attempt to turn personal tracking into a 
 **Built with:** Python, Flask, Pandas, Scikit-learn and Statsmodels
 
 *The original research observations originate from my own personal daily tracking. The publicly available demonstration data is synthetic.*
+
+\n

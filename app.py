@@ -887,16 +887,16 @@ def index():
             abort(400, description="Dates must use YYYY-MM-DD.")
         if parsed.isoformat() != value:
             abort(400, description="Dates must use YYYY-MM-DD.")
-        return parsed
+        return pd.Timestamp(parsed)
 
     start_date = parse_date(start)
     end_date = parse_date(end)
     if start_date is not None and end_date is not None and start_date > end_date:
         abort(400, description="Start date must be on or before end date.")
     if start_date is not None:
-        filtered = filtered[filtered["date"].dt.date >= start_date]
+        filtered = filtered[filtered["date"] >= start_date]
     if end_date is not None:
-        filtered = filtered[filtered["date"].dt.date <= end_date]
+        filtered = filtered[filtered["date"] <= end_date]
 
     # Date presets.
 
