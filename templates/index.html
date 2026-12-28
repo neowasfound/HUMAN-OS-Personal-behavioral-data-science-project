@@ -701,31 +701,28 @@ body {
 
 
         <p class="prose">
-            <strong>All three models had negative average R² values.</strong>
-            Their predictions performed worse than simply predicting
-            the training-fold mean. Performance also varied between
-            validation folds, providing no evidence of reliable
-            productivity prediction.
+            These results use chronological validation on synthetic data.
+            Compare errors with the dummy baseline when assessing performance.
         </p>
 
-
         <details>
-
-            <summary>Why this is not forecasting</summary>
-
+            <summary>How to interpret these results</summary>
             <p>
-                The dataset contains only about 118 observations from
-                one person. Predictors and outcomes were measured on
-                the same day, and the tracking contains gaps.
-                Feature importance describes the fitted random forest;
-                it does not establish causation.
+                Predictors and outcomes are measured on the same day. These
+                results do not establish forecasting performance or causation.
+                Feature importance describes the fitted random forest.
             </p>
-
         </details>
 
 
     {% else %}
 
+        {% if mode != 'demo' %}
+        <div class="panel">
+            <h3>Model results unavailable for personal data</h3>
+            <p>The bundled model results use synthetic data and are not shown for personal data.</p>
+        </div>
+        {% else %}
         <div class="panel">
 
             <h3>Model results not found</h3>
@@ -748,6 +745,7 @@ body {
             </p>
 
         </div>
+        {% endif %}
 
     {% endif %}
 
