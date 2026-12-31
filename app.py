@@ -32,11 +32,12 @@ df, DATA_MODE = load_dataset(
 )
 
 
-# Okabe-Ito colours
-PROD = "#D55E00"
-STRESS = "#0072B2"
-MOOD = "#009E73"
-GREY = "#7a8494"
+# Precision analytics palette (aligned with style.css semantic channels)
+PROD = "#0F766E"
+DEEP = "#2563EB"
+STRESS = "#D9532F"
+MOOD = "#7C3AED"
+GREY = "#64748B"
 
 
 # --------------------------------------------------
@@ -54,9 +55,10 @@ def numeric(data, col):
     )
 
 
-def average(col):
+def average(col, data=None):
     """Calculate a column average without replacing missing values."""
-    values = numeric(df, col).dropna()
+    frame = df if data is None else data
+    values = numeric(frame, col).dropna()
 
     if values.empty:
         return None
@@ -85,7 +87,8 @@ def html(fig):
         include_plotlyjs=False,
         config={
             "responsive": True,
-            "displaylogo": False
+            "displaylogo": False,
+            "displayModeBar": False
         }
     )
 
@@ -97,30 +100,33 @@ def html(fig):
 def style(fig, x=None, y=None, zero=False):
 
     fig.update_layout(
-        template="plotly_dark",
+        template="plotly_white",
 
         paper_bgcolor="rgba(0,0,0,0)",
         plot_bgcolor="rgba(0,0,0,0)",
 
         font=dict(
-            color="#c0c5ba",
+            color="#3A434A",
             size=12,
             family="IBM Plex Sans, Segoe UI, Arial, sans-serif"
         ),
 
         margin=dict(
-            l=55,
-            r=30,
-            t=55,
-            b=50
+            l=52,
+            r=24,
+            t=52,
+            b=46
         ),
 
         title=dict(
-            x=0,
-            xref="paper",
+            x=0.02,
+            xref="container",
+            y=0.96,
+            yref="container",
             font=dict(
-                size=15,
-                color="#e9e9df"
+                size=14,
+                color="#12171A",
+                family="IBM Plex Sans, Segoe UI, Arial, sans-serif"
             )
         ),
 
@@ -129,18 +135,19 @@ def style(fig, x=None, y=None, zero=False):
             x=0,
             y=1.12,
             title=None,
-            font=dict(size=11)
+            font=dict(size=11, color="#3A434A")
         ),
 
         xaxis_title=x,
         yaxis_title=y,
 
         hoverlabel=dict(
-            bgcolor="#202720",
-            bordercolor="#414b40",
+            bgcolor="#FFFFFF",
+            bordercolor="#DCE1DD",
             font=dict(
-                color="#e9e9df",
-                size=12
+                color="#12171A",
+                size=12,
+                family="IBM Plex Sans, Segoe UI, Arial, sans-serif"
             )
         ),
 
@@ -151,17 +158,21 @@ def style(fig, x=None, y=None, zero=False):
     fig.update_xaxes(
         showgrid=False,
         showline=True,
-        linecolor="#303a31",
+        linecolor="#DCE1DD",
         ticks="outside",
-        tickcolor="#303a31",
+        tickcolor="#DCE1DD",
+        tickfont=dict(color="#606B73", size=11),
+        title_font=dict(color="#3A434A", size=12),
         zeroline=False
     )
 
     fig.update_yaxes(
         showgrid=True,
-        gridcolor="#293129",
+        gridcolor="#E6EAE7",
         gridwidth=1,
         showline=False,
+        tickfont=dict(color="#606B73", size=11),
+        title_font=dict(color="#3A434A", size=12),
         zeroline=False
     )
 
@@ -232,10 +243,10 @@ def direct_labels(fig):
 # MINI CHARTS
 # --------------------------------------------------
 
-def mini(col, w=96, h=24, pad=3):
+def mini(col, data=None, w=88, h=22, pad=3):
     """Generate points for an inline sparkline."""
-
-    values = numeric(df, col).dropna().tolist()
+    frame = df if data is None else data
+    values = numeric(frame, col).dropna().tolist()
 
     if len(values) < 2:
         return None
@@ -259,17 +270,51 @@ def mini(col, w=96, h=24, pad=3):
             for point in points
         ),
         cx=round(points[-1][0], 1),
-        cy=round(points[-1][1], 1)
+        cy=round(points[-1][1], 1),
+        lo=round(low, 1),
+        hi=round(high, 1)
     )
+
+
+def telemetry_series(data):
+    """Build reconciled per-day telemetry JSON for the interactive KPI switcher."""
+    if data.empty or "date" not in data.columns:
+        return []
+
+    frame = data.sort_values("date").copy()
+    records = []
+
+    def num_val(row, col):
+        if col not in frame.columns:
+            return None
+        v = pd.to_numeric(row[col], errors="coerce")
+        return None if pd.isna(v) else round(float(v), 2)
+
+    for _, row in frame.iterrows():
+        records.append(dict(
+            iso=row["date"].strftime("%Y-%m-%d"),
+            ts=int(row["date"].timestamp() * 1000),
+            date=row["date"].strftime("%d %b %Y"),
+            dow=row["date"].strftime("%a"),
+            prod=num_val(row, "productivity"),
+            deep=num_val(row, "deep_work"),
+            stress=num_val(row, "stress_level"),
+            mood=num_val(row, "mood"),
+            sleep=num_val(row, "sleep_hours"),
+            exercise=str(row["exercise"]) if "exercise" in frame.columns and pd.notna(row["exercise"]) else None
+        ))
+
+    return records
 
 
 # --------------------------------------------------
 # STATISTICAL INSIGHTS
 # --------------------------------------------------
 
-def insights():
+def insights(data=None):
 
-    data = df.copy()
+    base = df if data is None else data
+    data = base.copy()
 
     data["productivity"] = numeric(
         data, "productivity"
@@ -317,12 +362,12 @@ def insights():
 
     for col, label in labels.items():
 
-        if col not in df.columns:
+        if col not in base.columns:
             continue
 
         pair = pd.DataFrame({
-            "x": numeric(df, col),
-            "y": numeric(df, "productivity")
+            "x": numeric(base, col),
+            "y": numeric(base, "productivity")
         }).dropna()
 
         if len(pair) < 3:
@@ -479,6 +524,8 @@ def exploration(data):
 
         if not mood_data.empty:
 
+            mood_data = mood_data.sort_values("date")
+
             mood = px.line(
                 mood_data,
                 x="date",
@@ -499,12 +546,17 @@ def exploration(data):
                 "Score",
                 zero=True
             ).update_layout(
-                hovermode="x unified"
+                hovermode="x unified",
+                legend=dict(
+                    orientation="h",
+                    x=0,
+                    y=1.15,
+                    title=None
+                ),
+                margin=dict(l=52, r=24, t=64, b=46)
             )
 
-            charts.append(
-                direct_labels(mood)
-            )
+            charts.append(mood)
 
     # 4. Stress against productivity
 
@@ -659,7 +711,7 @@ def ml_section():
         text_auto=".2f",
         title="Prediction error",
         color_discrete_sequence=[
-            STRESS,
+            DEEP,
             GREY
         ],
         labels={
@@ -679,18 +731,21 @@ def ml_section():
         legend=dict(
             orientation="h",
             x=0,
-            y=1.13,
+            y=-0.26,
+            yanchor="top",
             title=None
         ),
         margin=dict(
-            l=145,
-            r=45,
-            t=65,
-            b=45
+            l=155,
+            r=48,
+            t=52,
+            b=80
         ),
         bargap=0.4,
         bargroupgap=0.12
     )
+
+    f1.update_yaxes(ticksuffix="  ")
 
     f1.update_traces(
         textposition="outside",
@@ -740,7 +795,8 @@ def ml_section():
         line_dash="dash",
         line_color=GREY,
         annotation_text="Zero baseline",
-        annotation_position="top left"
+        annotation_position="top right",
+        annotation_font=dict(size=10, color=GREY)
     )
 
     style(
@@ -759,11 +815,18 @@ def ml_section():
 
     f2.update_layout(
         hovermode="x unified",
+        legend=dict(
+            orientation="h",
+            x=0,
+            y=-0.26,
+            yanchor="top",
+            title=None
+        ),
         margin=dict(
             l=55,
-            r=25,
-            t=65,
-            b=50
+            r=24,
+            t=52,
+            b=84
         )
     )
 
@@ -804,8 +867,8 @@ def ml_section():
         y="Feature",
         orientation="h",
         text_auto=".3f",
-        title="What influenced the random forest",
-        color_discrete_sequence=[STRESS],
+        title="Random forest feature importance",
+        color_discrete_sequence=[DEEP],
         labels={
             "Importance": "Importance",
             "Feature": ""
@@ -821,12 +884,14 @@ def ml_section():
     f3.update_layout(
         showlegend=False,
         margin=dict(
-            l=125,
+            l=135,
             r=55,
-            t=55,
-            b=45
+            t=56,
+            b=46
         )
     )
+
+    f3.update_yaxes(ticksuffix="  ")
 
     f3.update_traces(
         textposition="outside",
@@ -877,38 +942,49 @@ def index():
     start = request.args.get("start_date")
     end = request.args.get("end_date")
 
-    # Accept only calendar dates, and reject reversed ranges explicitly.
+    min_date = df["date"].min().strftime("%Y-%m-%d") if not df.empty else ""
+    max_date = df["date"].max().strftime("%Y-%m-%d") if not df.empty else ""
+
+    date_error = None
+    swap_url = None
+    status_code = 200
+
+    # Accept only calendar dates, and reject reversed ranges with inline recovery.
     def parse_date(value):
         if not value:
-            return None
+            return None, None
         try:
             parsed = date.fromisoformat(value)
         except ValueError:
-            abort(400, description="Dates must use YYYY-MM-DD.")
+            return None, "Dates must use YYYY-MM-DD format."
         if parsed.isoformat() != value:
-            abort(400, description="Dates must use YYYY-MM-DD.")
-        return pd.Timestamp(parsed)
+            return None, "Dates must use YYYY-MM-DD format."
+        return pd.Timestamp(parsed), None
 
-    start_date = parse_date(start)
-    end_date = parse_date(end)
-    if start_date is not None and end_date is not None and start_date > end_date:
-        abort(400, description="Start date must be on or before end date.")
-    if start_date is not None:
-        filtered = filtered[filtered["date"] >= start_date]
-    if end_date is not None:
-        filtered = filtered[filtered["date"] <= end_date]
+    start_date, start_err = parse_date(start)
+    end_date, end_err = parse_date(end)
 
-    # Date presets.
+    if start_err or end_err:
+        date_error = start_err or end_err
+        status_code = 400
+    elif start_date is not None and end_date is not None and start_date > end_date:
+        date_error = "Start date must be on or before end date."
+        swap_url = url_for("index", start_date=end, end_date=start)
+        status_code = 400
+    else:
+        if start_date is not None:
+            filtered = filtered[filtered["date"] >= start_date]
+        if end_date is not None:
+            filtered = filtered[filtered["date"] <= end_date]
+
+    # Date presets (stay anchored at top workbench).
 
     last = df["date"].max()
 
     presets = [
         dict(
             label="All days",
-            url=url_for(
-                "index",
-                _anchor="exploration"
-            ),
+            url=url_for("index"),
             active=not (start or end)
         )
     ]
@@ -925,11 +1001,7 @@ def index():
         presets.append(
             dict(
                 label=label,
-                url=url_for(
-                    "index",
-                    start_date=date_from,
-                    _anchor="exploration"
-                ),
+                url=url_for("index", start_date=date_from),
                 active=(
                     start == date_from
                     and not end
@@ -937,10 +1009,54 @@ def index():
             )
         )
 
-    # Overall research insights use the full dataset.
-    # The date filter applies to exploration charts.
+    # Reconcile telemetry, KPI averages, and insights strictly with filtered data.
+    empty_range = filtered.empty and date_error is None
 
-    ins = insights()
+    if empty_range:
+        ins = dict(
+            hi=None,
+            hi_date="No data",
+            lo=None,
+            lo_date="No data",
+            top=dict(label="Unavailable", rho=0, n=0, direction="Unavailable")
+        )
+        date_range_label = "%s – %s" % (start or min_date, end or max_date)
+        minis = dict(prod=None, deep=None, stress=None, mood=None)
+        avg_prod = avg_deep = avg_stress = avg_mood = None
+        spark_vals = []
+        spark_dates = []
+    else:
+        active_frame = filtered
+        ins = insights(active_frame)
+        spark_frame = pd.DataFrame({
+            "date": active_frame["date"],
+            "productivity": numeric(active_frame, "productivity")
+        }).dropna(subset=["productivity"]).sort_values("date")
+
+        date_range_label = (
+            "%s – %s" % (
+                active_frame["date"].min().strftime("%d %b %Y"),
+                active_frame["date"].max().strftime("%d %b %Y")
+            )
+            if not active_frame.empty and "date" in active_frame.columns
+            else "No dates"
+        )
+        minis = dict(
+            prod=mini("productivity", active_frame),
+            deep=mini("deep_work", active_frame),
+            stress=mini("stress_level", active_frame),
+            mood=mini("mood", active_frame)
+        )
+        avg_prod = average("productivity", active_frame)
+        avg_deep = average("deep_work", active_frame)
+        avg_stress = average("stress_level", active_frame)
+        avg_mood = average("mood", active_frame)
+        spark_vals = spark_frame["productivity"].round(2).tolist()
+        spark_dates = (
+            spark_frame["date"].dt.strftime("%d %b %Y").tolist()
+            if not spark_frame.empty
+            else []
+        )
 
     return render_template(
         "index.html",
@@ -949,38 +1065,39 @@ def index():
 
         n=len(df),
         n_filtered=len(filtered),
+        date_range_label=date_range_label,
+        empty_range=empty_range,
+        date_error=date_error,
+        swap_url=swap_url,
+        min_date=min_date,
+        max_date=max_date,
 
         start_date=start,
         end_date=end,
 
         presets=presets,
 
-        spark=(
-            numeric(df, "productivity")
-            .dropna()
-            .round(2)
-            .tolist()
-        ),
+        telemetry=telemetry_series(filtered) if not empty_range else [],
 
-        minis=dict(
-            prod=mini("productivity"),
-            deep=mini("deep_work"),
-            stress=mini("stress_level")
-        ),
+        spark=spark_vals,
+        spark_dates=spark_dates,
 
-        avg_prod=average("productivity"),
-        avg_deep=average("deep_work"),
-        avg_stress=average("stress_level"),
+        minis=minis,
+
+        avg_prod=avg_prod,
+        avg_deep=avg_deep,
+        avg_stress=avg_stress,
+        avg_mood=avg_mood,
 
         charts=(
             exploration(filtered)
-            if not filtered.empty
+            if not empty_range
             else []
         ),
 
         **ins,
         **ml_section()
-    )
+    ), status_code
 
 
 # --------------------------------------------------

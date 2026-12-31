@@ -1,370 +1,638 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="description" content="A personal data science project exploring how daily behaviour and wellbeing relate to perceived academic productivity.">
-<meta name="color-scheme" content="dark light">
+<meta name="description" content="HumanOS Intelligence — personal behavioural analytics workspace exploring how daily habits relate to academic productivity.">
+<meta name="color-scheme" content="light dark">
 
 <title>HumanOS Intelligence</title>
 
+<script>
+(function () {
+    var saved = null;
+    try { saved = localStorage.getItem('humanos-theme'); } catch (e) {}
+    var dark = saved ? saved === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
+    document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+})();
+</script>
+
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
 
 <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 <script src="https://cdn.plot.ly/plotly-2.35.2.min.js" charset="utf-8"></script>
-
-<style>
-/* Horizontal navigation */
-body {
-    display: block;
-}
-
-.site-header {
-    position: sticky;
-    top: 0;
-    z-index: 50;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 2rem;
-    min-height: 76px;
-    padding: 0 5%;
-    background: var(--side);
-    border-bottom: 1px solid var(--line);
-}
-
-.site-brand {
-    flex: 0 0 auto;
-    color: var(--text);
-    text-decoration: none;
-}
-
-.site-brand span {
-    display: block;
-    font-family: var(--serif);
-    font-size: 1.5rem;
-    line-height: 1.1;
-}
-
-.site-brand small {
-    color: var(--muted);
-    font-size: 0.65rem;
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
-}
-
-.site-nav {
-    display: flex;
-    align-items: center;
-    gap: 0.35rem;
-    overflow-x: auto;
-    scrollbar-width: none;
-}
-
-.site-nav::-webkit-scrollbar {
-    display: none;
-}
-
-.site-nav a {
-    flex: 0 0 auto;
-    padding: 0.65rem 0.85rem;
-    border-radius: 4px;
-    color: var(--muted);
-    font-size: var(--step--1);
-    text-decoration: none;
-    transition: color 150ms, background 150ms;
-}
-
-.site-nav a:hover,
-.site-nav a.active {
-    background: var(--raised);
-    color: var(--text);
-}
-
-.site-nav a.active {
-    box-shadow: inset 0 -2px var(--accent);
-}
-
-.main-content {
-    width: min(100%, 100rem);
-    max-width: none;
-    padding: var(--space-2xl) clamp(1.25rem, 5vw, 5rem);
-}
-
-.page-section {
-    scroll-margin-top: 100px;
-}
-
-@media (max-width: 700px) {
-    .site-header {
-        align-items: flex-start;
-        flex-direction: column;
-        gap: 0.6rem;
-        padding: 0.8rem 1rem 0;
-    }
-
-    .site-brand span {
-        font-size: 1.3rem;
-    }
-
-    .site-nav {
-        width: 100%;
-        margin: 0;
-    }
-
-    .site-nav a {
-        padding: 0.6rem 0.7rem;
-    }
-
-    .main-content {
-        padding: var(--space-l) 1rem;
-    }
-
-    .page-section {
-        scroll-margin-top: 110px;
-    }
-}
-</style>
 </head>
 
 <body>
 
-<div class="progress" id="progress"></div>
+<header class="topbar">
+    <div class="topbar-inner">
 
-<header class="site-header">
+        <a class="brand" href="#overview" aria-label="HumanOS Intelligence home">
+            <span class="brand-mark" aria-hidden="true">
+                <svg viewBox="0 0 24 24">
+                    <path d="M4 18V11M10 18V6M16 18V13M20 18V8"></path>
+                </svg>
+            </span>
+            <span>HumanOS</span>
+            <span class="brand-sep" aria-hidden="true">/</span>
+            <span class="brand-sub">Behavioural Analytics</span>
+        </a>
 
-    <a class="site-brand" href="#top" aria-label="HumanOS Intelligence home">
-        <span>HumanOS</span>
-        <small>Intelligence</small>
-    </a>
+        <nav class="site-nav" id="nav" aria-label="Main navigation">
+            <a href="#overview" class="active" aria-current="true">Telemetry</a>
+            <a href="#exploration">Exploration</a>
+            <a href="#statistics">Statistics</a>
+            <a href="#machine-learning">Models</a>
+            <a href="#about">Study</a>
+        </nav>
 
-    <nav class="site-nav" id="nav" aria-label="Main navigation">
-        <a href="#overview" class="active" aria-current="true">Overview</a>
-        <a href="#exploration">Exploration</a>
-        <a href="#statistics">Statistics</a>
-        <a href="#machine-learning">Machine learning</a>
-        <a href="#about">About</a>
-    </nav>
+        <div class="topbar-right">
+            <span class="status-badge">
+                <span class="status-dot" aria-hidden="true"></span>
+                {{ 'Demo dataset' if mode == 'demo' else 'Personal dataset' }}
+            </span>
 
+            <button type="button"
+                    class="icon-btn"
+                    id="theme-toggle"
+                    aria-label="Switch color theme"
+                    title="Switch light or dark theme">
+                <svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+                </svg>
+                <svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true">
+                    <circle cx="12" cy="12" r="4"></circle>
+                    <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+                </svg>
+            </button>
+        </div>
+
+    </div>
 </header>
 
-<main class="main-content" id="top">
+<main class="workspace" id="top">
 
-{% if mode == 'demo' %}
-<div class="demo-banner">
-    <strong>Demo data.</strong>
-    This page uses a synthetic dataset. Charts and averages are fictional; the statistical findings and project discussion describe the original private research.
-</div>
-{% endif %}
+    <!-- GLOBAL SCOPE & FILTER BAR (Reconciles KPIs, Telemetry & Charts) -->
 
-
-<!-- OVERVIEW -->
-
-<section id="overview" class="page-section">
-
-    <div class="hero">
-
-        <div class="hero-text">
-
-            <h1>How I work, rest and procrastinate</h1>
-
-            <p>
-                I track my own days: mood, energy, sleep, stress, exercise
-                and how productive I felt. This project asks what that
-                data can and cannot tell me.
-            </p>
-
-            <div class="hero-actions">
-                <a href="#exploration" class="primary-link">
-                    Explore the data
-                </a>
+    <div class="scope-bar">
+        <div class="scope-title">
+            <h1>Personal Behavioural Telemetry</h1>
+            <div class="scope-meta">
+                <span class="mono">{{ date_range_label }}</span>
+                <span>·</span>
+                <span class="mono">{{ n_filtered }} of {{ n }} days in view</span>
             </div>
-
         </div>
 
-        <div class="panel hero-glance">
-
-            <dl class="readout">
-
-                <div>
-                    <dt>Productivity</dt>
-                    <dd>
-                        {% if avg_prod is not none %}
-                            {{ avg_prod }} <span class="unit">/ 5</span>
-                        {% else %}
-                            N/A
-                        {% endif %}
-                    </dd>
-                </div>
-
-                <div>
-                    <dt>Deep work</dt>
-                    <dd>
-                        {% if avg_deep is not none %}
-                            {{ avg_deep }} <span class="unit">/ 5</span>
-                        {% else %}
-                            N/A
-                        {% endif %}
-                    </dd>
-                </div>
-
-                <div>
-                    <dt>Stress</dt>
-                    <dd>
-                        {% if avg_stress is not none %}
-                            {{ avg_stress }} <span class="unit">/ 5</span>
-                        {% else %}
-                            N/A
-                        {% endif %}
-                    </dd>
-                </div>
-
-                <div>
-                    <dt>Recorded days</dt>
-                    <dd>{{ n }}</dd>
-                </div>
-
-            </dl>
-
-        </div>
-
-    </div>
-
-
-    <div class="signal" id="signal" data-values='{{ spark|tojson }}'>
-
-        <div class="signal-head">
-            <strong>Productivity over time</strong>
-            <span id="signal-note"></span>
-        </div>
-
-        <svg viewBox="0 0 1000 130"
-             preserveAspectRatio="none"
-             role="img"
-             aria-label="Line chart showing daily productivity scores">
-
-            <path class="area" id="sig-area"></path>
-            <path class="line" id="sig-line"></path>
-            <circle class="dot" id="sig-dot" r="4.5"></circle>
-
-        </svg>
-
-    </div>
-
-
-    <div class="panel">
-
-        <h3>What stands out</h3>
-
-        <dl class="readout">
-
-            <div>
-                <dt>Strongest relationship with productivity</dt>
-                <dd>
-                    {{ top.label }}
-                    <small>
-                        {{ top.direction|lower }},
-                        Spearman ρ = {{ top.rho }},
-                        {{ top.n }} days
-                    </small>
-                </dd>
-            </div>
-
-            <div>
-                <dt>Highest productivity score</dt>
-                <dd>
-                    {% if hi is not none %}
-                        {{ hi }} <span class="unit">/ 5</span>
-                    {% else %}
-                        N/A
-                    {% endif %}
-                    <small>{{ hi_date }}</small>
-                </dd>
-            </div>
-
-            <div>
-                <dt>Lowest productivity score</dt>
-                <dd>
-                    {% if lo is not none %}
-                        {{ lo }} <span class="unit">/ 5</span>
-                    {% else %}
-                        N/A
-                    {% endif %}
-                    <small>{{ lo_date }}</small>
-                </dd>
-            </div>
-
-        </dl>
-
-    </div>
-
-    <div class="note">
-        <b aria-hidden="true">i</b>
-        <p>
-            A productivity score of zero may represent an intentional
-            rest day, not a bad one. These are associations in one
-            person's observational data, not evidence of cause and effect.
-        </p>
-    </div>
-
-</section>
-
-
-<!-- DATA EXPLORATION -->
-
-<section id="exploration" class="page-section">
-
-    <div class="section-heading">
-        <h2>Behaviour over time</h2>
-        <p>{{ n_filtered }} days in view</p>
-    </div>
-
-    <div class="region">
-
-        <form method="GET"
-              action="{{ url_for('index') }}#exploration"
-              class="filter-panel">
-
-            <div class="date-field">
-                <label for="start_date">Start date</label>
-                <input type="date"
-                       id="start_date"
-                       name="start_date"
-                       value="{{ start_date or '' }}">
-            </div>
-
-            <div class="date-field">
-                <label for="end_date">End date</label>
-                <input type="date"
-                       id="end_date"
-                       name="end_date"
-                       value="{{ end_date or '' }}">
-            </div>
-
-            <button type="submit">Apply</button>
-
-            <nav class="presets" aria-label="Quick date ranges">
-
+        <div class="scope-controls">
+            <nav class="segmented" aria-label="Quick date ranges">
                 {% for p in presets %}
-                    <a href="{{ p.url }}"
-                       {% if p.active %}aria-current="true"{% endif %}>
+                    <a href="{{ p.url }}" {% if p.active %}aria-current="true"{% endif %}>
                         {{ p.label }}
                     </a>
                 {% endfor %}
-
             </nav>
 
-        </form>
+            <form method="GET" action="{{ url_for('index') }}" class="date-form" aria-label="Custom date range">
+                <input type="date"
+                       id="start_date"
+                       name="start_date"
+                       class="date-input"
+                       aria-label="Start date"
+                       min="{{ min_date }}"
+                       max="{{ max_date }}"
+                       value="{{ start_date or '' }}">
+                <input type="date"
+                       id="end_date"
+                       name="end_date"
+                       class="date-input"
+                       aria-label="End date"
+                       min="{{ min_date }}"
+                       max="{{ max_date }}"
+                       value="{{ end_date or '' }}">
+                <button type="submit" class="btn-primary">Apply</button>
+            </form>
+        </div>
+    </div>
 
+    {% if date_error %}
+    <div class="error-banner" role="alert">
+        <span><strong>Invalid date range:</strong> {{ date_error }} Showing all recorded days instead.</span>
+        <span class="error-actions">
+            {% if swap_url %}
+                <a href="{{ swap_url }}">Swap dates</a>
+            {% endif %}
+            <a href="{{ url_for('index') }}">Reset range</a>
+        </span>
+    </div>
+    {% endif %}
+
+    {% if mode == 'demo' %}
+    <div class="demo-strip" role="note">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="10"></circle>
+            <path d="M12 16v-4M12 8h.01"></path>
+        </svg>
+        <span>
+            <strong>Synthetic demo dataset.</strong>
+            Telemetry curves and exploration charts use fictional records for privacy; the statistical tables and study notes report the original 119-day research.
+        </span>
+    </div>
+    {% endif %}
+
+
+    <!-- 1. INTERACTIVE TELEMETRY WORKBENCH (KPI SWITCHER + HERO SIGNAL) -->
+
+    <section id="overview" class="page-section">
+
+        <div class="workbench" id="workbench" data-telemetry='{{ telemetry|tojson }}'>
+
+            <!-- Clickable 4-Column KPI Switcher Strip -->
+            <div class="kpi-strip" role="tablist" aria-label="Select primary metric">
+
+                <button type="button"
+                        id="tab-prod"
+                        class="kpi-tab"
+                        role="tab"
+                        aria-selected="true"
+                        aria-controls="wb-panel"
+                        aria-keyshortcuts="1"
+                        tabindex="0"
+                        data-metric="prod"
+                        style="--metric-color: var(--c-prod)">
+                    <div class="kpi-top">
+                        <span class="kpi-label"><span class="kpi-dot"></span>Productivity</span>
+                        <span class="kpi-key" aria-hidden="true">1</span>
+                    </div>
+                    <div class="kpi-main">
+                        <div class="kpi-val">
+                            {% if avg_prod is not none %}{{ avg_prod }} <span>/ 5</span>{% else %}—{% endif %}
+                        </div>
+                        {% if minis and minis.prod %}
+                        <svg class="mini" viewBox="0 0 88 22" aria-hidden="true">
+                            <polyline points="{{ minis.prod.points }}"></polyline>
+                            <circle cx="{{ minis.prod.cx }}" cy="{{ minis.prod.cy }}" r="2.2"></circle>
+                        </svg>
+                        {% endif %}
+                    </div>
+                    <div class="kpi-sub">
+                        {% if minis and minis.prod %}Range {{ minis.prod.lo }}–{{ minis.prod.hi }}{% else %}No days in range{% endif %}
+                    </div>
+                </button>
+
+                <button type="button"
+                        id="tab-deep"
+                        class="kpi-tab"
+                        role="tab"
+                        aria-selected="false"
+                        aria-controls="wb-panel"
+                        aria-keyshortcuts="2"
+                        tabindex="-1"
+                        data-metric="deep"
+                        style="--metric-color: var(--c-deep)">
+                    <div class="kpi-top">
+                        <span class="kpi-label"><span class="kpi-dot"></span>Deep work</span>
+                        <span class="kpi-key" aria-hidden="true">2</span>
+                    </div>
+                    <div class="kpi-main">
+                        <div class="kpi-val">
+                            {% if avg_deep is not none %}{{ avg_deep }} <span>/ 5</span>{% else %}—{% endif %}
+                        </div>
+                        {% if minis and minis.deep %}
+                        <svg class="mini" viewBox="0 0 88 22" aria-hidden="true">
+                            <polyline points="{{ minis.deep.points }}"></polyline>
+                            <circle cx="{{ minis.deep.cx }}" cy="{{ minis.deep.cy }}" r="2.2"></circle>
+                        </svg>
+                        {% endif %}
+                    </div>
+                    <div class="kpi-sub">
+                        {% if minis and minis.deep %}Range {{ minis.deep.lo }}–{{ minis.deep.hi }}{% else %}No days in range{% endif %}
+                    </div>
+                </button>
+
+                <button type="button"
+                        id="tab-stress"
+                        class="kpi-tab"
+                        role="tab"
+                        aria-selected="false"
+                        aria-controls="wb-panel"
+                        aria-keyshortcuts="3"
+                        tabindex="-1"
+                        data-metric="stress"
+                        style="--metric-color: var(--c-stress)">
+                    <div class="kpi-top">
+                        <span class="kpi-label"><span class="kpi-dot"></span>Stress</span>
+                        <span class="kpi-key" aria-hidden="true">3</span>
+                    </div>
+                    <div class="kpi-main">
+                        <div class="kpi-val">
+                            {% if avg_stress is not none %}{{ avg_stress }} <span>/ 5</span>{% else %}—{% endif %}
+                        </div>
+                        {% if minis and minis.stress %}
+                        <svg class="mini" viewBox="0 0 88 22" aria-hidden="true">
+                            <polyline points="{{ minis.stress.points }}"></polyline>
+                            <circle cx="{{ minis.stress.cx }}" cy="{{ minis.stress.cy }}" r="2.2"></circle>
+                        </svg>
+                        {% endif %}
+                    </div>
+                    <div class="kpi-sub">
+                        {% if minis and minis.stress %}Range {{ minis.stress.lo }}–{{ minis.stress.hi }}{% else %}No days in range{% endif %}
+                    </div>
+                </button>
+
+                <button type="button"
+                        id="tab-mood"
+                        class="kpi-tab"
+                        role="tab"
+                        aria-selected="false"
+                        aria-controls="wb-panel"
+                        aria-keyshortcuts="4"
+                        tabindex="-1"
+                        data-metric="mood"
+                        style="--metric-color: var(--c-mood)">
+                    <div class="kpi-top">
+                        <span class="kpi-label"><span class="kpi-dot"></span>Mood</span>
+                        <span class="kpi-key" aria-hidden="true">4</span>
+                    </div>
+                    <div class="kpi-main">
+                        <div class="kpi-val">
+                            {% if avg_mood is not none %}{{ avg_mood }} <span>/ 5</span>{% else %}—{% endif %}
+                        </div>
+                        {% if minis and minis.mood %}
+                        <svg class="mini" viewBox="0 0 88 22" aria-hidden="true">
+                            <polyline points="{{ minis.mood.points }}"></polyline>
+                            <circle cx="{{ minis.mood.cx }}" cy="{{ minis.mood.cy }}" r="2.2"></circle>
+                        </svg>
+                        {% endif %}
+                    </div>
+                    <div class="kpi-sub">
+                        {% if minis and minis.mood %}Range {{ minis.mood.lo }}–{{ minis.mood.hi }}{% else %}No days in range{% endif %}
+                    </div>
+                </button>
+
+            </div>
+
+            <!-- Interactive Primary Time-Series Canvas -->
+            <div id="wb-panel" role="tabpanel" aria-labelledby="tab-prod">
+            {% if empty_range %}
+                <div class="wb-empty">
+                    <strong>No observations in {{ date_range_label }}</strong>
+                    <p>This date window falls outside the recorded tracking period ({{ min_date }} to {{ max_date }}).</p>
+                    <a href="{{ url_for('index') }}" class="btn-primary">Reset to all days</a>
+                </div>
+            {% else %}
+            <div class="wb-toolbar">
+                <div class="wb-heading">
+                    <strong id="wb-title">Productivity over time</strong>
+                    <span class="wb-readout" id="wb-readout">Hover, tap, or use ←/→ keys to inspect days</span>
+                </div>
+                <div class="wb-controls">
+                    <button type="button"
+                            class="toggle-chip"
+                            id="ma-toggle"
+                            aria-pressed="true">
+                        <span class="chip-dash" aria-hidden="true"></span>
+                        7-day rolling mean
+                    </button>
+                </div>
+            </div>
+
+            <div class="wb-stage" id="wb-stage" tabindex="0" aria-label="Interactive daily telemetry chart">
+                <svg class="wb-svg" id="wb-svg" viewBox="0 0 1000 220" role="img" aria-label="Interactive metric time series">
+                    <line class="wb-grid" id="wb-grid-top" x1="36" y1="20" x2="990" y2="20"></line>
+                    <line class="wb-grid" id="wb-grid-mid" x1="36" y1="110" x2="990" y2="110"></line>
+                    <line class="wb-grid" id="wb-grid-bot" x1="36" y1="200" x2="990" y2="200"></line>
+                    <text class="wb-ylabel" x="4" y="24">5.0</text>
+                    <text class="wb-ylabel" x="4" y="114">2.5</text>
+                    <text class="wb-ylabel" x="4" y="204">0.0</text>
+
+                    <path class="wb-area" id="wb-area"></path>
+                    <path class="wb-line" id="wb-line"></path>
+                    <path class="wb-ma" id="wb-ma"></path>
+                    <circle class="wb-peak-ring" id="wb-peak-ring" r="6" cx="0" cy="0"></circle>
+                    <text class="wb-peak-label" id="wb-peak-label" x="0" y="0"></text>
+                    <line class="wb-cursor" id="wb-cursor" x1="0" y1="16" x2="0" y2="204"></line>
+                    <circle class="wb-dot" id="wb-dot" r="5" cx="0" cy="0"></circle>
+                </svg>
+
+                <div class="wb-tooltip" id="wb-tooltip" aria-hidden="true"></div>
+                <div class="sr-only" id="wb-live" aria-live="polite" aria-atomic="true"></div>
+            </div>
+
+            <div class="wb-axis-foot">
+                <span id="wb-start"></span>
+                <span id="wb-mid"></span>
+                <span id="wb-end"></span>
+            </div>
+            {% endif %}
+            </div>
+
+            <!-- Reconciled Key Findings Strip -->
+            <div class="wb-summary">
+                <div class="wb-stat">
+                    <div class="wb-stat-label">Strongest in selected window</div>
+                    <div class="wb-stat-val">{{ top.label }}</div>
+                    <div class="wb-stat-sub">
+                        {% if top.n %}{{ top.direction|lower }} · ρ = {{ top.rho }} (n={{ top.n }}){% else %}No pairs in range{% endif %}
+                    </div>
+                </div>
+                <div class="wb-stat">
+                    <div class="wb-stat-label">Peak productivity</div>
+                    <div class="wb-stat-val mono">{% if hi is not none %}{{ hi }} / 5{% else %}—{% endif %}</div>
+                    <div class="wb-stat-sub">{{ hi_date }}</div>
+                </div>
+                <div class="wb-stat">
+                    <div class="wb-stat-label">Lowest productivity</div>
+                    <div class="wb-stat-val mono">{% if lo is not none %}{{ lo }} / 5{% else %}—{% endif %}</div>
+                    <div class="wb-stat-sub">{{ lo_date }}</div>
+                </div>
+                <div class="wb-stat">
+                    <div class="wb-stat-label">Interpretation guard</div>
+                    <div class="wb-stat-val">Observational only</div>
+                    <div class="wb-stat-sub">Zero may mark an intentional rest day</div>
+                </div>
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <!-- 2. MULTI-SERIES EXPLORATION MATRIX -->
+
+    <section id="exploration" class="page-section">
+
+        <div class="section-head">
+            <h2>Exploratory breakdown</h2>
+            <span>{{ n_filtered }} days · synchronized with scope bar</span>
+        </div>
 
         {% if charts %}
-
-            <div class="chart-grid">
+            <div class="chart-matrix">
                 {% for c in charts %}
-                    <div class="chart-card">
+                    <div class="chart-cell">
+                        {{ c|safe }}
+                    </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="empty-state">
+                No recorded days fall inside this date range.
+                Choose a wider window or <a href="{{ url_for('index') }}">show all days</a>.
+            </div>
+        {% endif %}
+
+    </section>
+
+
+    <!-- 3. STATISTICAL ANALYSIS (ASYMMETRIC NARRATIVE + EVIDENCE TABLES) -->
+
+    <section id="statistics" class="page-section">
+
+        <div class="section-head">
+            <h2>Statistical relationships</h2>
+            <span>Original 119-day study</span>
+        </div>
+
+        <!-- Correlation -->
+        <div class="split-row">
+            <div class="split-copy">
+                <h3>Spearman rank correlations</h3>
+                <p>
+                    <strong>Stress</strong> and <strong>social contact</strong> showed the strongest positive
+                    associations with both academic productivity and deep-work quality.
+                </p>
+                <p>
+                    All four relationships remained significant after multiple-comparison adjustment, though
+                    observational tracking cannot separate cause from shared academic workload.
+                </p>
+            </div>
+
+            <div class="data-frame" data-reveal>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Predictor</th>
+                                <th>Outcome</th>
+                                <th class="num"><abbr title="Spearman rank correlation (-1 to 1)">Spearman ρ</abbr></th>
+                                <th>Relative strength</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr class="lead">
+                                <td>Stress</td>
+                                <td>Productivity</td>
+                                <td class="num">0.576</td>
+                                <td class="bar"><div class="bar-track"><span style="--w:57.6%"></span></div></td>
+                            </tr>
+                            <tr>
+                                <td>Stress</td>
+                                <td>Deep work</td>
+                                <td class="num">0.540</td>
+                                <td class="bar"><div class="bar-track"><span style="--w:54%"></span></div></td>
+                            </tr>
+                            <tr>
+                                <td>Social contact</td>
+                                <td>Productivity</td>
+                                <td class="num">0.524</td>
+                                <td class="bar"><div class="bar-track"><span style="--w:52.4%"></span></div></td>
+                            </tr>
+                            <tr>
+                                <td>Social contact</td>
+                                <td>Deep work</td>
+                                <td class="num">0.499</td>
+                                <td class="bar"><div class="bar-track"><span style="--w:49.9%"></span></div></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Stress groups -->
+        <div class="split-row">
+            <div class="split-copy">
+                <h3>Exploratory stress bands</h3>
+                <p>
+                    Kruskal-Wallis tests found significant differences across all three bands. Mean productivity
+                    rose from <span class="mono">0.39</span> on low-stress days to <span class="mono">3.40</span>
+                    on high-stress days.
+                </p>
+                <p>
+                    Many low-stress observations were intentional rest days, so lower scores there do not
+                    represent poor performance. Bands are exploratory rather than clinical.
+                </p>
+            </div>
+
+            <div class="data-frame">
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Stress band</th>
+                                <th class="num">Days</th>
+                                <th class="num">Mean productivity</th>
+                                <th class="num">Mean deep work</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>Low (0 to 1)</td>
+                                <td class="num">26</td>
+                                <td class="num">0.39</td>
+                                <td class="num">0.31</td>
+                            </tr>
+                            <tr>
+                                <td>Moderate (1.5 to 3.5)</td>
+                                <td class="num">77</td>
+                                <td class="num">2.08</td>
+                                <td class="num">1.88</td>
+                            </tr>
+                            <tr class="lead">
+                                <td>High (4 to 5)</td>
+                                <td class="num">15</td>
+                                <td class="num">3.40</td>
+                                <td class="num">2.87</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Regression -->
+        <div class="split-row">
+            <div class="split-copy">
+                <h3>Multiple linear regression</h3>
+                <p>
+                    Stress and social contact together explained <strong>43.56%</strong> of observed variation in
+                    productivity and <strong>36.30%</strong> in deep work (<span class="mono">p &lt; 0.001</span>
+                    for both predictors).
+                </p>
+                <details>
+                    <summary>Model diagnostics &amp; HC3 standard errors</summary>
+                    <div class="details-body">
+                        Residual variance was unequal across fitted values, so HC3 heteroskedasticity-robust standard
+                        errors were applied. Residuals also exhibited short-term temporal autocorrelation, which HC3
+                        does not correct.
+                    </div>
+                </details>
+            </div>
+
+            <div class="data-frame">
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Outcome</th>
+                                <th class="num"><abbr title="Share of variation explained">R²</abbr></th>
+                                <th class="num">Stress coef.</th>
+                                <th class="num">Social coef.</th>
+                                <th class="num">n</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr class="lead">
+                                <td>Productivity</td>
+                                <td class="num">43.56%</td>
+                                <td class="num">0.5423</td>
+                                <td class="num">1.3743</td>
+                                <td class="num">116</td>
+                            </tr>
+                            <tr>
+                                <td>Deep work</td>
+                                <td class="num">36.30%</td>
+                                <td class="num">0.4498</td>
+                                <td class="num">1.3044</td>
+                                <td class="num">116</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+    </section>
+
+
+    <!-- 4. MACHINE LEARNING EVALUATION -->
+
+    <section id="machine-learning" class="page-section">
+
+        <div class="section-head">
+            <h2>Predictive model evaluation</h2>
+            <span>5-fold chronological cross-validation</span>
+        </div>
+
+        {% if ml_ok %}
+
+            <div class="split-row">
+                <div class="split-copy">
+                    <h3>Honest predictive verdict</h3>
+                    <p>
+                        <strong>{{ best_name }}</strong> achieved the lowest mean absolute error
+                        (<span class="mono">MAE {{ "%.3f"|format(best_mae) }}</span>), making it the least inaccurate
+                        model in the benchmark.
+                    </p>
+                    <p>
+                        Negative mean <span class="mono">R²</span> across chronological folds shows that squared
+                        errors remain worse than predicting the training-fold mean—proving that small, irregular
+                        self-tracking data cannot yet support reliable out-of-sample forecasting.
+                    </p>
+                    <details>
+                        <summary>Validation notes &amp; feature importance scope</summary>
+                        <div class="details-body">
+                            Predictors and outcomes are recorded on the same day, so this tests same-day estimation
+                            rather than next-day forecasting. Feature importance reflects the fitted random forest
+                            only and is not causal.
+                        </div>
+                    </details>
+                </div>
+
+                <div class="data-frame">
+                    <div class="table-wrap">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Model</th>
+                                    <th class="num"><abbr title="Mean absolute error in score points">MAE</abbr></th>
+                                    <th class="num"><abbr title="Root mean squared error">RMSE</abbr></th>
+                                    <th class="num"><abbr title="Negative values perform worse than the mean baseline">Mean R²</abbr></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for r in ml_rows %}
+                                    <tr {% if r.name == best_name %}class="lead"{% endif %}>
+                                        <td>
+                                            {{ r.name }}
+                                            {% if r.name == best_name %}
+                                                <span class="pill-tag">Lowest MAE</span>
+                                            {% endif %}
+                                        </td>
+                                        <td class="num">{{ "%.3f"|format(r.MAE) }}</td>
+                                        <td class="num">{{ "%.3f"|format(r.RMSE) }}</td>
+                                        <td class="num">
+                                            {% if r.R2 is not none %}
+                                                {{ "%.3f"|format(r.R2) }}
+                                            {% else %}
+                                                N/A
+                                            {% endif %}
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <div class="chart-matrix">
+                {% for c in ml_charts %}
+                    <div class="chart-cell">
                         {{ c|safe }}
                     </div>
                 {% endfor %}
@@ -372,746 +640,532 @@ body {
 
         {% else %}
 
-            <p class="empty">
-                No days in this range.
-                Choose a wider range or
-                <a href="{{ url_for('index', _anchor='exploration') }}">
-                    show all days
-                </a>.
-            </p>
+            {% if mode != 'demo' %}
+            <div class="empty-state">
+                <strong>Model results hidden for personal data.</strong>
+                Bundled model comparison CSVs come from the synthetic dataset and are intentionally omitted in personal mode.
+            </div>
+            {% else %}
+            <div class="empty-state">
+                Model comparison tables were not found in <code>tables/</code>.
+                Run <code>py 25_machine_learning.py</code> and <code>py 26_machine_visualisation.py</code>.
+            </div>
+            {% endif %}
 
         {% endif %}
 
-    </div>
-
-</section>
+    </section>
 
 
-<!-- STATISTICS -->
+    <!-- 5. STUDY SCOPE & METHODOLOGY -->
 
-<section id="statistics" class="page-section">
+    <section id="about" class="page-section">
 
-    <div class="section-heading">
-        <h2>Relationships in the data</h2>
-    </div>
-
-
-    <h3 class="sub">Correlation with academic outcomes</h3>
-
-    <p class="lead">
-        Stress and social contact showed the strongest positive
-        associations with productivity and deep work.
-    </p>
-
-    <div class="panel">
-
-        <div class="table-wrap">
-
-            <table>
-
-                <thead>
-                    <tr>
-                        <th>Predictor</th>
-                        <th>Outcome</th>
-                        <th>
-                            <abbr title="Spearman rank correlation, ranging from -1 to 1">
-                                Spearman ρ
-                            </abbr>
-                        </th>
-                        <th>Strength</th>
-                    </tr>
-                </thead>
-
-                <tbody>
-
-                    <tr class="lead">
-                        <td>Stress</td>
-                        <td>Productivity</td>
-                        <td>0.576</td>
-                        <td class="bar"><span style="--w:57.6%"></span></td>
-                    </tr>
-
-                    <tr>
-                        <td>Stress</td>
-                        <td>Deep work</td>
-                        <td>0.540</td>
-                        <td class="bar"><span style="--w:54%"></span></td>
-                    </tr>
-
-                    <tr>
-                        <td>Social contact</td>
-                        <td>Productivity</td>
-                        <td>0.524</td>
-                        <td class="bar"><span style="--w:52.4%"></span></td>
-                    </tr>
-
-                    <tr>
-                        <td>Social contact</td>
-                        <td>Deep work</td>
-                        <td>0.499</td>
-                        <td class="bar"><span style="--w:49.9%"></span></td>
-                    </tr>
-
-                </tbody>
-
-            </table>
-
+        <div class="section-head">
+            <h2>Study scope &amp; methodology</h2>
+            <span>Aug 2025 – May 2026 · 119 unique days</span>
         </div>
 
-    </div>
-
-    <p class="prose">
-        All four associations were positive and remained significant
-        after adjusting for multiple comparisons. They do not establish
-        causation. Academic pressure and engagement may help explain
-        these relationships.
-    </p>
-
-
-    <h3 class="sub">Stress groups</h3>
-
-    <p class="lead">
-        Average productivity and deep-work scores increased across
-        the observed stress groups.
-    </p>
-
-    <div class="panel">
-
-        <div class="table-wrap">
-
-            <table>
-
-                <thead>
-                    <tr>
-                        <th>Stress group</th>
-                        <th>Days</th>
-                        <th>Mean productivity</th>
-                        <th>Mean deep work</th>
-                    </tr>
-                </thead>
-
-                <tbody>
-
-                    <tr>
-                        <td>Low (0 to 1)</td>
-                        <td>26</td>
-                        <td>0.39</td>
-                        <td>0.31</td>
-                    </tr>
-
-                    <tr>
-                        <td>Moderate (1.5 to 3.5)</td>
-                        <td>77</td>
-                        <td>2.08</td>
-                        <td>1.88</td>
-                    </tr>
-
-                    <tr>
-                        <td>High (4 to 5)</td>
-                        <td>15</td>
-                        <td>3.40</td>
-                        <td>2.87</td>
-                    </tr>
-
-                </tbody>
-
-            </table>
-
-        </div>
-
-    </div>
-
-    <p class="prose">
-        Kruskal-Wallis tests found significant differences between
-        the groups. Many low-stress days were intentional rest days,
-        so their lower scores do not necessarily represent poor
-        performance. These are exploratory groups, not clinical categories.
-    </p>
-
-
-    <h3 class="sub">Regression</h3>
-
-    <p class="lead">
-        Stress and social contact together explained 43.56% of the
-        observed variation in productivity.
-    </p>
-
-    <div class="panel">
-
-        <div class="table-wrap">
-
-            <table>
-
-                <thead>
-                    <tr>
-                        <th>Outcome</th>
-                        <th>
-                            <abbr title="Share of variation explained by the model">
-                                R²
-                            </abbr>
-                        </th>
-                        <th>Stress coefficient</th>
-                        <th>Social contact coefficient</th>
-                        <th>Days</th>
-                    </tr>
-                </thead>
-
-                <tbody>
-
-                    <tr>
-                        <td>Productivity</td>
-                        <td>43.56%</td>
-                        <td>0.5423</td>
-                        <td>1.3743</td>
-                        <td>116</td>
-                    </tr>
-
-                    <tr>
-                        <td>Deep work</td>
-                        <td>36.30%</td>
-                        <td>0.4498</td>
-                        <td>1.3044</td>
-                        <td>116</td>
-                    </tr>
-
-                </tbody>
-
-            </table>
-
-        </div>
-
-    </div>
-
-    <p class="prose">
-        Both predictors were significant in both models (p &lt; 0.001),
-        holding the other constant. The coefficients describe
-        differences in reported scores, not causal effects.
-    </p>
-
-    <details>
-        <summary>Model diagnostics and limitations</summary>
-
-        <p>
-            Residual variance was unequal, so HC3 heteroskedasticity-robust
-            standard errors were used. The residuals also showed
-            short-term dependence over time, which HC3 does not correct.
-        </p>
-
-    </details>
-
-</section>
-
-
-<!-- MACHINE LEARNING -->
-
-<section id="machine-learning" class="page-section">
-
-    <div class="section-heading">
-        <h2>Can behaviour predict productivity?</h2>
-    </div>
-
-
-    {% if ml_ok %}
-
-        <div class="panel">
-
-            <div class="table-wrap">
-
-                <table>
-
-                    <thead>
-                        <tr>
-                            <th>Model</th>
-
-                            <th>
-                                <abbr title="Mean absolute error: average prediction error in score points">
-                                    MAE
-                                </abbr>
-                            </th>
-
-                            <th>
-                                <abbr title="Root mean squared error">
-                                    RMSE
-                                </abbr>
-                            </th>
-
-                            <th>
-                                <abbr title="Share of variation explained. Negative values indicate worse performance than the mean baseline">
-                                    Mean R²
-                                </abbr>
-                            </th>
-                        </tr>
-                    </thead>
-
-                    <tbody>
-
-                        {% for r in ml_rows %}
-
-                            <tr>
-                                <td>{{ r.name }}</td>
-
-                                <td>
-                                    {{ "%.3f"|format(r.MAE) }}
-                                </td>
-
-                                <td>
-                                    {{ "%.3f"|format(r.RMSE) }}
-                                </td>
-
-                                <td>
-                                    {% if r.R2 is not none %}
-                                        {{ "%.3f"|format(r.R2) }}
-                                    {% else %}
-                                        N/A
-                                    {% endif %}
-                                </td>
-                            </tr>
-
-                        {% endfor %}
-
-                    </tbody>
-
-                </table>
-
+        <div class="study-grid">
+            <div class="study-col">
+                <h3>Research question</h3>
+                <p>
+                    To what extent are daily behavioural and wellbeing indicators associated with perceived
+                    academic productivity and deep-work quality?
+                </p>
+                <p>
+                    Productivity is treated as more than hours worked. Connecting computer science and statistics
+                    to daily habits revealed that understanding <em>why</em> a pattern appears—and where the data's
+                    limits begin—matters more than forcing a flashy model.
+                </p>
             </div>
 
-        </div>
-
-
-        <p class="prose">
-            Lowest average error:
-            <strong>{{ best_name }}</strong>
-            (MAE {{ "%.3f"|format(best_mae) }}).
-            This makes it the least inaccurate model in the comparison,
-            not necessarily an accurate one.
-        </p>
-
-
-        <div class="chart-grid">
-
-            {% for c in ml_charts %}
-
-                <div class="chart-card">
-                    {{ c|safe }}
-                </div>
-
-            {% endfor %}
-
-        </div>
-
-
-        <p class="prose">
-            These results use chronological validation on synthetic data.
-            Compare errors with the dummy baseline when assessing performance.
-        </p>
-
-        <details>
-            <summary>How to interpret these results</summary>
-            <p>
-                Predictors and outcomes are measured on the same day. These
-                results do not establish forecasting performance or causation.
-                Feature importance describes the fitted random forest.
-            </p>
-        </details>
-
-
-    {% else %}
-
-        {% if mode != 'demo' %}
-        <div class="panel">
-            <h3>Model results unavailable for personal data</h3>
-            <p>The bundled model results use synthetic data and are not shown for personal data.</p>
-        </div>
-        {% else %}
-        <div class="panel">
-
-            <h3>Model results not found</h3>
-
-            <p>
-                The following files should be available in
-                <code>tables/</code>:
-            </p>
-
-            <ul>
-                <li><code>25_ml_model_comparison.csv</code></li>
-                <li><code>25_ml_feature_importance.csv</code></li>
-                <li><code>25_ml_fold_results.csv</code></li>
-            </ul>
-
-            <p>
-                Run <code>py 25_machine_learning.py</code>,
-                followed by
-                <code>py 26_machine_learning_visualisation.py</code>.
-            </p>
-
-        </div>
-        {% endif %}
-
-    {% endif %}
-
-</section>
-
-
-<!-- ABOUT -->
-
-<section id="about" class="page-section">
-
-    <div class="section-heading">
-        <h2>About the project</h2>
-    </div>
-
-
-    <div class="panel">
-
-        <h3>Research question</h3>
-
-        <p>
-            To what extent are daily behavioural and wellbeing indicators
-            associated with perceived academic productivity and
-            deep-work quality?
-        </p>
-
-        <p>
-            The dataset contains my own daily records from August 2025
-            to May 2026, with 119 unique days after cleaning.
-            Productivity is treated as more than hours worked.
-        </p>
-
-    </div>
-
-
-    <div class="pair">
-
-        <div class="panel">
-
-            <h3>Methods</h3>
-
-            <details>
-
-                <summary>Statistical and analytical techniques</summary>
-
+            <div class="study-col">
+                <h3>Analytical pipeline</h3>
                 <ul>
-                    <li>Descriptive statistics and visualisation</li>
-                    <li>Spearman rank correlation</li>
-                    <li>Mann-Whitney and Kruskal-Wallis tests</li>
-                    <li>Dunn pairwise tests with Holm adjustment</li>
-                    <li>Multiple linear regression and diagnostics</li>
-                    <li>Temporal dependence and sensitivity analysis</li>
-                    <li>Machine learning with chronological cross-validation</li>
+                    <li>Data audit, deduplication, and missingness checks</li>
+                    <li>Spearman rank correlation with Holm-Bonferroni adjustment</li>
+                    <li>Mann-Whitney, Kruskal-Wallis, and Dunn post-hoc tests</li>
+                    <li>Multiple linear regression with HC3 robust standard errors</li>
+                    <li>Temporal dependence and influence sensitivity checks</li>
+                    <li>5-fold chronological cross-validation (Dummy, Linear, RF)</li>
                 </ul>
+            </div>
 
-            </details>
-
+            <div class="study-col">
+                <h3>Known limitations</h3>
+                <ul>
+                    <li>Single-individual observational study—not generalisable</li>
+                    <li>Irregular gaps across the 279-day calendar span</li>
+                    <li>Subjective self-reported productivity and deep-work scores</li>
+                    <li>No causal identification from observational tracking</li>
+                    <li>Academic deadlines and expected workload were unrecorded</li>
+                </ul>
+            </div>
         </div>
 
-
-        <div class="panel">
-
-            <h3>Limitations</h3>
-
-            <ul>
-                <li>One person's data, so no generalisation to others</li>
-                <li>Gaps in daily tracking</li>
-                <li>Self-reported productivity and deep-work scores</li>
-                <li>Observational data, so no causal conclusions</li>
-                <li>Deadlines and workload were not recorded</li>
+        <div class="stack-row">
+            <span class="mono" style="font-size: 0.78rem; color: var(--muted);">Built with</span>
+            <ul class="stack-tags" aria-label="Technology stack">
+                <li>Python</li>
+                <li>Pandas</li>
+                <li>NumPy</li>
+                <li>SciPy</li>
+                <li>Statsmodels</li>
+                <li>Scikit-learn</li>
+                <li>Plotly</li>
+                <li>Flask</li>
             </ul>
-
         </div>
 
-    </div>
+        <footer class="site-footer">
+            <span>HumanOS Intelligence — Personal Behavioural Data Science</span>
+            <span class="mono">{{ 'Demo dataset' if mode == 'demo' else 'Personal dataset' }}</span>
+        </footer>
 
-
-    <p class="built">
-        Built with Python, Pandas, SciPy, Statsmodels,
-        Scikit-learn, Plotly and Flask.
-    </p>
-
-
-    <div class="panel takeaway">
-
-        <h3>What I took away</h3>
-
-        <p>
-            I enjoyed connecting computer science and statistics
-            to something I experience every day.
-        </p>
-
-        <p>
-            Data does not always tell the story you expect.
-            Sometimes the interesting part is not finding a strong
-            relationship, but understanding why it might exist,
-            what could influence it and what the data cannot tell you.
-        </p>
-
-    </div>
-
-
-    <footer class="site-footer">
-
-        <span>HumanOS Intelligence</span>
-
-        <span>
-            {{ 'Demo data' if mode == 'demo' else 'Personal data' }}
-        </span>
-
-    </footer>
-
-</section>
+    </section>
 
 </main>
 
-
 <script>
 (function () {
+    var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-    var reduce = window.matchMedia(
-        '(prefers-reduced-motion: reduce)'
-    ).matches;
-
-
-    // Productivity trend
-
-    var box = document.getElementById('signal');
-
-    var v = JSON.parse(
-        box.dataset.values || '[]'
-    );
-
-    if (v.length > 1) {
-
-        var W = 1000;
-        var H = 130;
-        var pad = 10;
-
-        var max = Math.max.apply(null, v);
-        var min = Math.min.apply(null, v);
-
-        var pts = v.map(function (y, i) {
-
-            return [
-                i / (v.length - 1) * W,
-                H - pad - (y - min) /
-                ((max - min) || 1) * (H - 2 * pad)
-            ];
-
-        });
-
-        var d = pts.map(function (p, i) {
-
-            return (i ? 'L' : 'M') +
-                p[0].toFixed(1) + ' ' +
-                p[1].toFixed(1);
-
-        }).join(' ');
-
-        var line = document.getElementById('sig-line');
-
-        line.setAttribute('d', d);
-
-        document.getElementById('sig-area').setAttribute(
-            'd',
-            d + ' L' + W + ' ' + H + ' L0 ' + H + ' Z'
-        );
-
-        var dot = document.getElementById('sig-dot');
-
-        dot.setAttribute('cx', pts[pts.length - 1][0]);
-        dot.setAttribute('cy', pts[pts.length - 1][1]);
-
-        document.getElementById('signal-note').textContent =
-            v.length + ' recorded days, latest score ' +
-            v[v.length - 1];
-
-        if (reduce) {
-
-            box.classList.add('ready');
-
-        } else {
-
-            var len = line.getTotalLength();
-
-            line.style.strokeDasharray = len;
-            line.style.strokeDashoffset = len;
-
-            dot.style.opacity = 0;
-
-            line.getBoundingClientRect();
-
-            line.style.transition =
-                'stroke-dashoffset 400ms cubic-bezier(0.23, 1, 0.32, 1)';
-
-            requestAnimationFrame(function () {
-
-                line.style.strokeDashoffset = 0;
-
-                box.classList.add('ready');
-
-                setTimeout(function () {
-                    dot.style.opacity = 1;
-                }, 350);
-
-            });
-
+    /* ------------------------------------------------------------
+       0. Cross-field Date Input Guardrails
+    ------------------------------------------------------------ */
+    var startInput = document.getElementById('start_date');
+    var endInput = document.getElementById('end_date');
+    if (startInput && endInput) {
+        var origMin = startInput.getAttribute('min') || '';
+        var origMax = endInput.getAttribute('max') || '';
+        function syncDateBounds() {
+            endInput.min = startInput.value || origMin;
+            startInput.max = endInput.value || origMax;
         }
-
-    } else {
-
-        box.style.display = 'none';
-
+        startInput.addEventListener('change', syncDateBounds);
+        endInput.addEventListener('change', syncDateBounds);
+        syncDateBounds();
     }
 
+    /* ------------------------------------------------------------
+       1. Interactive KPI Switcher + Telemetry Workbench
+    ------------------------------------------------------------ */
+    var wb = document.getElementById('workbench');
+    var wbPanel = document.getElementById('wb-panel');
+    var records = JSON.parse(wb.dataset.telemetry || '[]');
+    var stage = document.getElementById('wb-stage');
+    var svgEl = document.getElementById('wb-svg');
+    var tooltip = document.getElementById('wb-tooltip');
+    var liveRegion = document.getElementById('wb-live');
+    var wbTitle = document.getElementById('wb-title');
+    var wbReadout = document.getElementById('wb-readout');
+    var maToggle = document.getElementById('ma-toggle');
+    var tabList = document.querySelector('.kpi-strip');
+    var tabs = Array.prototype.slice.call(document.querySelectorAll('.kpi-tab'));
 
-    // Reveal statistical table bars
+    var METRICS = {
+        prod:   { label: 'Productivity', colorVar: '--c-prod',   title: 'Productivity over time' },
+        deep:   { label: 'Deep work',    colorVar: '--c-deep',   title: 'Deep work over time' },
+        stress: { label: 'Stress',       colorVar: '--c-stress', title: 'Stress over time' },
+        mood:   { label: 'Mood',         colorVar: '--c-mood',   title: 'Mood over time' }
+    };
 
-    var bars = new IntersectionObserver(function (es) {
+    var currentMetric = 'prod';
+    var showMA = true;
+    var activePoints = [];
+    var activeIdx = 0;
+    var pinnedTouch = false;
+    var svgWidth = 1000;
 
-        es.forEach(function (e) {
+    var lineEl = document.getElementById('wb-line');
+    var areaEl = document.getElementById('wb-area');
+    var maEl = document.getElementById('wb-ma');
+    var cursorEl = document.getElementById('wb-cursor');
+    var dotEl = document.getElementById('wb-dot');
+    var peakRing = document.getElementById('wb-peak-ring');
+    var peakLabel = document.getElementById('wb-peak-label');
+    var gridTop = document.getElementById('wb-grid-top');
+    var gridMid = document.getElementById('wb-grid-mid');
+    var gridBot = document.getElementById('wb-grid-bot');
 
-            if (e.isIntersecting) {
-
-                e.target.classList.add('in');
-                bars.unobserve(e.target);
-
+    // True 7-calendar-day rolling mean (6 * 86400000 ms lookback)
+    function computeCalendarRolling(series, days) {
+        var spanMs = (days - 1) * 86400000;
+        return series.map(function (cur, i) {
+            var sum = 0;
+            var count = 0;
+            for (var j = i; j >= 0; j--) {
+                if (cur.rec.ts - series[j].rec.ts > spanMs) break;
+                sum += series[j].val;
+                count++;
             }
-
+            return count ? (sum / count) : cur.val;
         });
-
-    }, { threshold: 0.3 });
-
-
-    document.querySelectorAll('[data-reveal]').forEach(function (n) {
-
-        if (reduce) {
-            n.classList.add('in');
-        } else {
-            bars.observe(n);
-        }
-
-    });
-
-
-    // Active navigation
-
-    var links = document.querySelectorAll('#nav a');
-
-    var map = {};
-
-    links.forEach(function (a) {
-
-        map[a.getAttribute('href').slice(1)] = a;
-
-    });
-
-
-    var spy = new IntersectionObserver(function (es) {
-
-        es.forEach(function (e) {
-
-            if (!e.isIntersecting || !map[e.target.id]) {
-                return;
-            }
-
-            links.forEach(function (a) {
-
-                a.classList.remove('active');
-                a.removeAttribute('aria-current');
-
-            });
-
-            map[e.target.id].classList.add('active');
-
-            map[e.target.id].setAttribute(
-                'aria-current',
-                'true'
-            );
-
-        });
-
-    }, {
-        rootMargin: '-35% 0px -60% 0px'
-    });
-
-
-    document.querySelectorAll('.page-section').forEach(function (s) {
-
-        spy.observe(s);
-
-    });
-
-
-    // Reading progress
-
-    var bar = document.getElementById('progress');
-
-    function progress() {
-
-        var s = document.documentElement;
-
-        bar.style.transform = 'scaleX(' +
-            (s.scrollTop /
-            ((s.scrollHeight - s.clientHeight) || 1)) +
-            ')';
-
     }
 
-    addEventListener('scroll', progress, {
-        passive: true
-    });
+    function updateSvgGeometry() {
+        if (!stage || !svgEl) return;
+        var w = Math.max(300, Math.round(stage.clientWidth - 40));
+        if (w !== svgWidth) {
+            svgWidth = w;
+            svgEl.setAttribute('viewBox', '0 0 ' + svgWidth + ' 220');
+            var xEnd = svgWidth - 10;
+            [gridTop, gridMid, gridBot].forEach(function (g) {
+                if (g) g.setAttribute('x2', xEnd);
+            });
+            renderMetric(currentMetric);
+        }
+    }
 
-    progress();
+    function renderMetric(key) {
+        currentMetric = key;
+        var meta = METRICS[key];
+        wb.style.setProperty('--active-color', 'var(' + meta.colorVar + ')');
 
+        tabs.forEach(function (t) {
+            var selected = t.dataset.metric === key;
+            t.setAttribute('aria-selected', selected ? 'true' : 'false');
+            t.setAttribute('tabindex', selected ? '0' : '-1');
+            if (selected && wbPanel) {
+                wbPanel.setAttribute('aria-labelledby', t.id);
+            }
+        });
 
-    // Chart theme
+        if (!stage || !lineEl) return;
 
-    var scheme = window.matchMedia(
-        '(prefers-color-scheme: light)'
-    );
+        wbTitle.textContent = meta.title;
 
-    function themeCharts() {
+        var series = [];
+        records.forEach(function (r) {
+            if (r[key] !== null && r[key] !== undefined) {
+                series.push({ rec: r, val: r[key] });
+            }
+        });
 
-        if (!window.Plotly) {
+        if (series.length < 2) {
+            wbReadout.textContent = 'Not enough observations in range';
+            lineEl.setAttribute('d', '');
+            areaEl.setAttribute('d', '');
+            maEl.setAttribute('d', '');
+            dotEl.style.opacity = 0;
+            cursorEl.style.opacity = 0;
+            peakRing.style.opacity = 0;
+            peakLabel.textContent = '';
+            tooltip.classList.remove('open');
+            document.getElementById('wb-start').textContent = '';
+            document.getElementById('wb-mid').textContent = '';
+            document.getElementById('wb-end').textContent = '';
+            activePoints = [];
             return;
         }
 
-        var light = scheme.matches;
+        var ma = computeCalendarRolling(series, 7);
+        var xMin = 38;
+        var xMax = svgWidth - 12;
+        var yTop = 20;
+        var yBot = 200;
+        var tsMin = series[0].rec.ts;
+        var tsMax = series[series.length - 1].rec.ts;
+        var tsSpan = (tsMax - tsMin) || 1;
 
-        var fg = light ? '#2d3644' : '#c5cdd9';
-        var hd = light ? '#121720' : '#f0f2f6';
-        var grid = light ? '#dde2ea' : '#232b38';
-
-        document.querySelectorAll('.js-plotly-plot').forEach(function (gd) {
-
-            Plotly.relayout(gd, {
-
-                'font.color': fg,
-                'title.font.color': hd,
-
-                'xaxis.gridcolor': grid,
-                'yaxis.gridcolor': grid,
-
-                'xaxis.zerolinecolor': grid,
-                'yaxis.zerolinecolor': grid,
-
-                'xaxis.linecolor': grid,
-                'yaxis.linecolor': grid
-
-            });
-
+        activePoints = series.map(function (item, i) {
+            var ratio = (tsMax > tsMin)
+                ? (item.rec.ts - tsMin) / tsSpan
+                : (i / (series.length - 1));
+            var x = xMin + ratio * (xMax - xMin);
+            var y = yBot - (Math.max(0, Math.min(5, item.val)) / 5) * (yBot - yTop);
+            var yMa = yBot - (Math.max(0, Math.min(5, ma[i])) / 5) * (yBot - yTop);
+            return { x: x, y: y, yMa: yMa, val: item.val, ma: ma[i], rec: item.rec };
         });
 
+        var dLine = activePoints.map(function (p, i) {
+            return (i ? 'L' : 'M') + p.x.toFixed(1) + ' ' + p.y.toFixed(1);
+        }).join(' ');
+
+        var dMa = activePoints.map(function (p, i) {
+            return (i ? 'L' : 'M') + p.x.toFixed(1) + ' ' + p.yMa.toFixed(1);
+        }).join(' ');
+
+        lineEl.setAttribute('d', dLine);
+        areaEl.setAttribute('d', dLine + ' L' + activePoints[activePoints.length - 1].x.toFixed(1) + ' ' + yBot + ' L' + activePoints[0].x.toFixed(1) + ' ' + yBot + ' Z');
+        maEl.setAttribute('d', dMa);
+        maEl.classList.toggle('hidden', !showMA);
+        maEl.style.opacity = showMA ? '' : '0';
+        maEl.style.visibility = showMA ? '' : 'hidden';
+
+        // Annotate peak point directly on canvas
+        var peak = activePoints[0];
+        activePoints.forEach(function (p) { if (p.val > peak.val) peak = p; });
+        peakRing.setAttribute('cx', peak.x.toFixed(1));
+        peakRing.setAttribute('cy', peak.y.toFixed(1));
+        peakRing.style.opacity = 1;
+        var nearRight = peak.x > (svgWidth - 110);
+        peakLabel.setAttribute('x', (peak.x + (nearRight ? -10 : 10)).toFixed(1));
+        peakLabel.setAttribute('y', Math.max(14, peak.y - 8).toFixed(1));
+        peakLabel.setAttribute('text-anchor', nearRight ? 'end' : 'start');
+        peakLabel.textContent = 'Peak ' + peak.val.toFixed(1);
+
+        // Axis dates
+        document.getElementById('wb-start').textContent = series[0].rec.date;
+        document.getElementById('wb-mid').textContent = series[Math.floor(series.length / 2)].rec.date;
+        document.getElementById('wb-end').textContent = series[series.length - 1].rec.date;
+
+        setIdleState();
+    }
+
+    function setIdleState() {
+        if (!activePoints.length) return;
+        pinnedTouch = false;
+        var last = activePoints[activePoints.length - 1];
+        activeIdx = activePoints.length - 1;
+        dotEl.setAttribute('cx', last.x.toFixed(1));
+        dotEl.setAttribute('cy', last.y.toFixed(1));
+        dotEl.style.opacity = 1;
+        cursorEl.style.opacity = 0;
+        tooltip.classList.remove('open');
+        wbReadout.textContent = activePoints.length + ' days · Latest ' + last.val.toFixed(1) + ' / 5 (7d avg ' + last.ma.toFixed(2) + ')';
+    }
+
+    function inspectPoint(idx, announce) {
+        if (!activePoints.length) return;
+        idx = Math.max(0, Math.min(activePoints.length - 1, idx));
+        if (idx === activeIdx && tooltip.classList.contains('open')) return;
+        activeIdx = idx;
+        var p = activePoints[idx];
+        var r = p.rec;
+        var meta = METRICS[currentMetric];
+
+        dotEl.setAttribute('cx', p.x.toFixed(1));
+        dotEl.setAttribute('cy', p.y.toFixed(1));
+        cursorEl.setAttribute('x1', p.x.toFixed(1));
+        cursorEl.setAttribute('x2', p.x.toFixed(1));
+        cursorEl.style.opacity = 1;
+
+        var summaryText = r.dow + ', ' + r.date + ' · ' + meta.label + ' ' + p.val.toFixed(1) + ' / 5 · 7d avg ' + p.ma.toFixed(2);
+        wbReadout.textContent = summaryText;
+
+        if (announce && liveRegion) {
+            liveRegion.textContent = summaryText;
+        }
+
+        tooltip.innerHTML =
+            '<div class="wb-tt-date">' + r.dow + ', ' + r.date + '</div>' +
+            '<div class="wb-tt-row"><span>' + meta.label + '</span><span>' + p.val.toFixed(1) + ' / 5</span></div>' +
+            '<div class="wb-tt-row"><span>7-day avg</span><span>' + p.ma.toFixed(2) + '</span></div>' +
+            '<div class="wb-tt-divider"></div>' +
+            '<div class="wb-tt-row"><span>Stress · Mood</span><span>' + (r.stress ?? '–') + ' · ' + (r.mood ?? '–') + '</span></div>' +
+            '<div class="wb-tt-row"><span>Sleep · Exercise</span><span>' + (r.sleep !== null ? r.sleep + 'h' : '–') + ' · ' + (r.exercise || '–') + '</span></div>';
+
+        var rect = stage.getBoundingClientRect();
+        var pxX = (p.x / svgWidth) * rect.width;
+        var ttWidth = 205;
+        var left = pxX + 16;
+        if (left + ttWidth > rect.width - 12) {
+            left = Math.max(12, pxX - ttWidth - 16);
+        }
+        tooltip.style.left = left + 'px';
+        tooltip.classList.add('open');
+    }
+
+    function nearestIndexFromClientX(clientX) {
+        var rect = svgEl.getBoundingClientRect();
+        if (!rect.width || !activePoints.length) return 0;
+        var svgX = ((clientX - rect.left) / rect.width) * svgWidth;
+        var best = 0;
+        var bestDist = Infinity;
+        for (var i = 0; i < activePoints.length; i++) {
+            var d = Math.abs(activePoints[i].x - svgX);
+            if (d < bestDist) {
+                bestDist = d;
+                best = i;
+            }
+        }
+        return best;
+    }
+
+    tabs.forEach(function (tab) {
+        tab.addEventListener('click', function () {
+            renderMetric(tab.dataset.metric);
+        });
+    });
+
+    // WAI-ARIA Tabs keyboard navigation (ArrowLeft / ArrowRight / Home / End)
+    if (tabList) {
+        tabList.addEventListener('keydown', function (e) {
+            var idx = tabs.indexOf(document.activeElement);
+            if (idx === -1) return;
+            var next = null;
+            if (e.key === 'ArrowRight') next = (idx + 1) % tabs.length;
+            else if (e.key === 'ArrowLeft') next = (idx - 1 + tabs.length) % tabs.length;
+            else if (e.key === 'Home') next = 0;
+            else if (e.key === 'End') next = tabs.length - 1;
+            if (next !== null) {
+                e.preventDefault();
+                renderMetric(tabs[next].dataset.metric);
+                tabs[next].focus();
+            }
+        });
+    }
+
+    if (maToggle && maEl) {
+        maToggle.addEventListener('click', function () {
+            showMA = !showMA;
+            maToggle.setAttribute('aria-pressed', showMA ? 'true' : 'false');
+            maEl.classList.toggle('hidden', !showMA);
+            maEl.style.opacity = showMA ? '' : '0';
+            maEl.style.visibility = showMA ? '' : 'hidden';
+        });
+    }
+
+    if (stage && svgEl) {
+        stage.addEventListener('pointerdown', function (e) {
+            if (!activePoints.length) return;
+            var idx = nearestIndexFromClientX(e.clientX);
+            if (e.pointerType === 'touch') {
+                pinnedTouch = true;
+                inspectPoint(idx, true);
+            } else {
+                inspectPoint(idx, false);
+            }
+        });
+
+        stage.addEventListener('pointermove', function (e) {
+            if (!activePoints.length) return;
+            if (e.pointerType === 'touch' && !pinnedTouch) return;
+            inspectPoint(nearestIndexFromClientX(e.clientX), false);
+        });
+
+        stage.addEventListener('pointerleave', function (e) {
+            if (e.pointerType === 'touch' || pinnedTouch) return;
+            setIdleState();
+        });
+
+        document.addEventListener('pointerdown', function (e) {
+            if (pinnedTouch && !stage.contains(e.target)) {
+                setIdleState();
+            }
+        });
+
+        stage.addEventListener('keydown', function (e) {
+            if (e.key === 'ArrowLeft') { e.preventDefault(); inspectPoint(activeIdx - 1, true); }
+            if (e.key === 'ArrowRight') { e.preventDefault(); inspectPoint(activeIdx + 1, true); }
+        });
+
+        if ('ResizeObserver' in window) {
+            new ResizeObserver(updateSvgGeometry).observe(stage);
+        }
+        updateSvgGeometry();
+    }
+
+    // Keyboard shortcuts 1-4 for KPI tabs (guarded against modifier keys & inputs)
+    document.addEventListener('keydown', function (e) {
+        if (e.ctrlKey || e.metaKey || e.altKey) return;
+        if (e.target && (e.target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName))) return;
+        var map = { '1': 'prod', '2': 'deep', '3': 'stress', '4': 'mood' };
+        if (map[e.key]) {
+            renderMetric(map[e.key]);
+            var activeTab = tabs.find(function (t) { return t.dataset.metric === map[e.key]; });
+            if (activeTab && document.activeElement && document.activeElement.classList.contains('kpi-tab')) {
+                activeTab.focus();
+            }
+        }
+    });
+
+    renderMetric('prod');
+
+    /* ------------------------------------------------------------
+       2. Reveal Statistical Correlation Bars
+    ------------------------------------------------------------ */
+    var revealTargets = document.querySelectorAll('[data-reveal]');
+    if (reduce || !('IntersectionObserver' in window)) {
+        revealTargets.forEach(function (n) { n.classList.add('in'); });
+    } else {
+        var revealObs = new IntersectionObserver(function (entries) {
+            entries.forEach(function (e) {
+                if (e.isIntersecting) {
+                    e.target.classList.add('in');
+                    revealObs.unobserve(e.target);
+                }
+            });
+        }, { threshold: 0.2 });
+        revealTargets.forEach(function (n) { revealObs.observe(n); });
+    }
+
+    /* ------------------------------------------------------------
+       3. Active Section Scroll-Spy
+    ------------------------------------------------------------ */
+    var links = document.querySelectorAll('#nav a');
+    var navMap = {};
+    links.forEach(function (a) { navMap[a.getAttribute('href').slice(1)] = a; });
+
+    if ('IntersectionObserver' in window) {
+        var spy = new IntersectionObserver(function (entries) {
+            entries.forEach(function (e) {
+                if (!e.isIntersecting || !navMap[e.target.id]) return;
+                links.forEach(function (a) {
+                    a.classList.remove('active');
+                    a.removeAttribute('aria-current');
+                });
+                navMap[e.target.id].classList.add('active');
+                navMap[e.target.id].setAttribute('aria-current', 'true');
+            });
+        }, { rootMargin: '-25% 0px -65% 0px' });
+
+        document.querySelectorAll('.page-section').forEach(function (s) { spy.observe(s); });
+    }
+
+    /* ------------------------------------------------------------
+       4. Theme Toggle & Synchronized Plotly Relayout
+    ------------------------------------------------------------ */
+    function isDark() {
+        return document.documentElement.getAttribute('data-theme') === 'dark';
+    }
+
+    function themeCharts() {
+        if (!window.Plotly) return;
+        var dark = isDark();
+
+        var fg = dark ? '#B6C2CF' : '#334155';
+        var hd = dark ? '#F1F5F9' : '#0F172A';
+        var muted = dark ? '#7F8EA0' : '#5B6778';
+        var grid = dark ? '#1D252E' : '#E8ECF1';
+        var axis = dark ? '#26313D' : '#CBD2DC';
+        var hoverBg = dark ? '#151B22' : '#FFFFFF';
+        var hoverBorder = dark ? '#323F4D' : '#CBD2DC';
+
+        document.querySelectorAll('.js-plotly-plot').forEach(function (gd) {
+            Plotly.relayout(gd, {
+                'font.color': fg,
+                'title.font.color': hd,
+                'legend.font.color': fg,
+                'hoverlabel.bgcolor': hoverBg,
+                'hoverlabel.bordercolor': hoverBorder,
+                'hoverlabel.font.color': hd,
+                'xaxis.linecolor': axis,
+                'xaxis.tickcolor': axis,
+                'xaxis.tickfont.color': muted,
+                'xaxis.title.font.color': fg,
+                'yaxis.gridcolor': grid,
+                'yaxis.tickfont.color': muted,
+                'yaxis.title.font.color': fg
+            });
+        });
+    }
+
+    var toggle = document.getElementById('theme-toggle');
+    if (toggle) {
+        toggle.addEventListener('click', function () {
+            var next = isDark() ? 'light' : 'dark';
+            document.documentElement.setAttribute('data-theme', next);
+            try { localStorage.setItem('humanos-theme', next); } catch (e) {}
+            themeCharts();
+        });
     }
 
     addEventListener('load', themeCharts);
-
-    if (scheme.addEventListener) {
-        scheme.addEventListener('change', themeCharts);
-    }
-
 })();
 </script>
 
 </body>
 </html>
-
-\n
